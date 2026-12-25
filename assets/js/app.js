@@ -38,6 +38,9 @@
       textTitle: 'النص', textPlaceholder: 'الصق النص هنا، أو ارفع ملف PDF أو Word…',
       uploadFile: 'رفع ملف', trySample: 'جرّب مثال', clear: 'مسح', dropHere: 'سيب الملف هنا',
       styleTitle: 'شكل الكتابة', arFont: 'الخط العربي', enFont: 'الخط الإنجليزي',
+      step1: '١. الكتابة والملفات', step2: '٢. الخط والورق', step3: '٣. التحميل',
+      downloadTitle: 'التحميل', downloadHint: 'الملفات بتتنزّل بدقة 300 DPI، من غير علامة مائية.',
+      downloadHint2: 'لو الصفحات أكتر من اتنين، التحميل بيطلب كود تفعيل من قسم الأسعار.',
       fontSize: 'حجم الكتابة', paper: 'نوع الورق', pen: 'لون القلم',
       coverTitle: 'صفحة غلاف للأسايمنت', coverName: 'الاسم', coverId: 'الرقم الجامعي',
       coverSubject: 'المادة', coverDoctor: 'الدكتور', coverTitleField: 'عنوان الأسايمنت',
@@ -75,6 +78,9 @@
       textTitle: 'Text', textPlaceholder: 'Paste your text here, or upload a PDF or Word file…',
       uploadFile: 'Upload file', trySample: 'Try a sample', clear: 'Clear', dropHere: 'Drop the file here',
       styleTitle: 'Writing style', arFont: 'Arabic font', enFont: 'English font',
+      step1: '1. Text & files', step2: '2. Font & paper', step3: '3. Download',
+      downloadTitle: 'Download', downloadHint: 'Files export at 300 DPI, no watermark.',
+      downloadHint2: 'More than 2 pages needs an activation code from the pricing section.',
       fontSize: 'Writing size', paper: 'Paper', pen: 'Pen colour',
       coverTitle: 'Assignment cover page', coverName: 'Name', coverId: 'Student ID',
       coverSubject: 'Subject', coverDoctor: 'Doctor', coverTitleField: 'Assignment title',
@@ -543,6 +549,27 @@
       state.lang = state.lang === 'ar' ? 'en' : 'ar';
       applyI18n(); schedule(); save();
     });
+
+    var stepBtns = document.querySelectorAll('.steps .step');
+    function setStep(n) {
+      stepBtns.forEach(function (b) {
+        var on = b.getAttribute('data-step') === String(n);
+        b.classList.toggle('is-on', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      document.querySelectorAll('.panel .card[data-step]').forEach(function (c2) {
+        c2.hidden = c2.getAttribute('data-step') !== String(n);
+      });
+      document.body.classList.toggle('step3', n === 3);
+    }
+    stepBtns.forEach(function (b) {
+      b.addEventListener('click', function () { setStep(parseInt(b.getAttribute('data-step'), 10)); });
+    });
+    [['#dlPdf', '#pdfBtn'], ['#dlPng', '#pngBtn'], ['#dlWa', '#waBtn'], ['#dlVideo', '#videoBtn']].forEach(function (pair) {
+      var b = $(pair[0]);
+      if (b) b.addEventListener('click', function () { var o = $(pair[1]); if (o) o.click(); });
+    });
+    setStep(1);
     $('#plansLink').addEventListener('click', function () {});
     $('#codeBtn').addEventListener('click', function () {
       var v = ($('#codeInput').value || '').trim().toUpperCase();
