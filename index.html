@@ -69,6 +69,15 @@
         </label>
       </div>
 
+      <div class="row gap" style="margin-top:0;margin-bottom:10px">
+        <button class="btn soft" id="fontUploadBtn" type="button">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span data-i18n="fontUpload">ارفع خط من جهازك</span>
+        </button>
+        <input type="file" id="fontFile" accept=".ttf,.otf,.woff,.woff2" hidden>
+      </div>
+      <p class="hint" id="fontStatus" role="status"></p>
+
       <label class="field range-field">
         <span data-i18n="fontSize">حجم الكتابة</span>
         <input type="range" id="fontSize" min="14" max="30" step="1" value="21">
