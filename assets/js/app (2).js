@@ -4,11 +4,28 @@
 
   var $ = function (s) { return document.querySelector(s); };
   var EXPORT_DPI = 300;
+  var FREE_PAGES = 2;
+  function activated() {
+    var a = state.activation;
+    if (!a || !a.code) return false;
+    return !a.expires || Date.now() < Date.parse(a.expires);
+  }
+  function deviceId() {
+    var id = localStorage.getItem('khatti_device');
+    if (!id) {
+      var seed = (navigator.userAgent || '') + '|' + screen.width + 'x' + screen.height + '|' + (Intl.DateTimeFormat().resolvedOptions().timeZone || '');
+      var h = 5381;
+      for (var i = 0; i < seed.length; i++) h = ((h * 33) ^ seed.charCodeAt(i)) >>> 0;
+      id = 'd' + h.toString(36) + Math.random().toString(36).slice(2, 10);
+      localStorage.setItem('khatti_device', id);
+    }
+    return id;
+  }
   var state = {
     lang: 'ar', text: '', arFont: 'Aref Ruqaa Ink', enFont: 'Caveat',
     fontSize: 21, paper: 'ruled', pen: 'blue',
     coverOn: false, cover: { name: '', id: '', subject: '', doctor: '', heading: '' },
-    page: 0
+    code: '', activation: null, page: 0
   };
   var pages = [];
   var renderTimer = null;
@@ -29,7 +46,22 @@
       empty: 'اكتب أو الصق نص الأول.', extracting: 'بقرأ الملف…',
       extracted: 'تم استخراج {n} حرف من الملف.', badFile: 'الملف مش مدعوم. جرّب PDF أو DOCX أو TXT.',
       pdfFail: 'مش قادر أقرأ الـPDF ده (ممكن يكون صورة مسكانر). جرّب تنسخ النص وتلصقه.',
-      chars: '{n} حرف', page: '{a} / {b}', pngDone: 'الصورة نزلت.', pdfDone: 'الـPDF نزل.'
+      chars: '{n} حرف', page: '{a} / {b}', pngDone: 'الصورة نزلت.', pdfDone: 'الـPDF نزل.',
+      pricingTitle: 'الأسعار', pricingSub: 'جرّب مجانًا. تدفع لما تحتاج تكتب أكتر من صفحتين.',
+      planFree: 'مجاني', planFreeNote: 'أول صفحتين من أي كلام',
+      planWeek: 'أسبوع', planWeekNote: 'صفحات مفتوحة ٧ أيام',
+      planMonth: 'شهر', planMonthNote: 'صفحات مفتوحة ٣٠ يوم',
+      planTerm: 'ترم', planTermNote: '٤ شهور كاملة', planPopular: 'الأكثر اختيارًا', egp: 'جنيه',
+      payTitle: 'الدفع على إنستاباي', payStep1: 'حوّل المبلغ على رقم الإنستاباي اللي فوق.',
+      payStep2: 'ابعت صورة التحويل على واتساب على نفس الرقم.',
+      payStep3: 'يوصلك كود تفعيل، تكتبه هنا وتفتح الصفحات.',
+      codeTitle: 'عندك كود؟', codeNote: 'اكتب كود التفعيل اللي وصلك بعد التحويل.',
+      activate: 'تفعيل', codeOk: 'تم التفعيل. الصفحات كلها مفتوحة.', codeBad: 'الكود مش صحيح. راجع الرسالة اللي وصلك.',
+      codeSaved: 'مفعّل على الجهاز ده.', checking: 'بيتحقق…',
+      codeUntil: 'لحد', codeExpired: 'الكود ده انتهت مدته. جدّد الباقة.',
+      codeDevice: 'الكود ده مستخدم على جهازين خلاص.', codeRevoked: 'الكود ده متوقف.',
+      codeOffline: 'مش قادر أوصل للسيرفر دلوقتي. جرّب تاني بعد شوية.', freeLimit: 'النسخة المجانية أول صفحتين. فعّل كود عشان تفتح كل الصفحات.',
+      footerPlans: 'الأسعار والدفع'
     },
     en: {
       brand: 'Khatti', tagline: 'Your notes, in your own hand',
@@ -46,7 +78,22 @@
       empty: 'Type or paste some text first.', extracting: 'Reading the file…',
       extracted: 'Extracted {n} characters from the file.', badFile: 'Unsupported file. Try PDF, DOCX or TXT.',
       pdfFail: 'Could not read that PDF (it may be a scan). Copy the text and paste it instead.',
-      chars: '{n} chars', page: '{a} / {b}', pngDone: 'Image downloaded.', pdfDone: 'PDF downloaded.'
+      chars: '{n} chars', page: '{a} / {b}', pngDone: 'Image downloaded.', pdfDone: 'PDF downloaded.',
+      pricingTitle: 'Pricing', pricingSub: 'Start free. Pay when you need more than two pages.',
+      planFree: 'Free', planFreeNote: 'First two pages of any text',
+      planWeek: 'Week', planWeekNote: 'Unlimited pages for 7 days',
+      planMonth: 'Month', planMonthNote: 'Unlimited pages for 30 days',
+      planTerm: 'Term', planTermNote: 'Four full months', planPopular: 'Most popular', egp: 'EGP',
+      payTitle: 'Pay with InstaPay', payStep1: 'Transfer the amount to the InstaPay number above.',
+      payStep2: 'Send the transfer screenshot on WhatsApp to the same number.',
+      payStep3: 'You get an activation code: enter it here to unlock your pages.',
+      codeTitle: 'Have a code?', codeNote: 'Enter the activation code you received after paying.',
+      activate: 'Activate', codeOk: 'Activated. All pages are unlocked.', codeBad: 'That code is not valid. Check the message you received.',
+      codeSaved: 'Active on this device.', checking: 'Checking…',
+      codeUntil: 'until', codeExpired: 'That code has expired. Renew your plan.',
+      codeDevice: 'That code is already used on two devices.', codeRevoked: 'That code was revoked.',
+      codeOffline: 'Could not reach the server. Try again in a moment.', freeLimit: 'The free version covers the first two pages. Activate a code to unlock every page.',
+      footerPlans: 'Pricing and payment'
     }
   };
   function t(key, vars) {
@@ -68,7 +115,7 @@
       localStorage.setItem('khatti', JSON.stringify({
         lang: state.lang, text: state.text, arFont: state.arFont, enFont: state.enFont,
         fontSize: state.fontSize, paper: state.paper, pen: state.pen,
-        coverOn: state.coverOn, cover: state.cover
+        coverOn: state.coverOn, cover: state.cover, code: state.code, activation: state.activation
       }));
     } catch (e) {}
   }
@@ -272,6 +319,7 @@
 
   async function exportPng() {
     if (!state.text.trim()) { setStatus(t('empty'), true); return; }
+    if (!activated() && state.page >= FREE_PAGES) { setStatus(t('freeLimit'), true); location.hash = 'pricing'; return; }
     busy(true);
     try {
       var c = exportCanvas(state.page);
@@ -286,7 +334,9 @@
     busy(true);
     try {
       var items = [];
-      for (var i = 0; i < pages.length; i++) {
+      var limit = activated() ? pages.length : Math.min(pages.length, FREE_PAGES);
+      if (limit < pages.length) setStatus(t('freeLimit'), true);
+      for (var i = 0; i < limit; i++) {
         var c = exportCanvas(i);
         var jpeg = await PDFWriter.canvasJpeg(c, 0.93);
         items.push({ width: c.width, height: c.height, jpeg: jpeg });
@@ -357,7 +407,41 @@
       state.lang = state.lang === 'ar' ? 'en' : 'ar';
       applyI18n(); schedule(); save();
     });
-    $('#plansLink').addEventListener('click', function (e) { e.preventDefault(); });
+    $('#plansLink').addEventListener('click', function () {});
+    $('#codeBtn').addEventListener('click', function () {
+      var v = ($('#codeInput').value || '').trim().toUpperCase();
+      var st = $('#codeStatus');
+      var btn = this;
+      if (!/^KH-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(v)) {
+        st.textContent = t('codeBad'); st.className = 'hint err'; return;
+      }
+      btn.disabled = true;
+      st.textContent = t('checking'); st.className = 'hint';
+      fetch('/api/activate', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ code: v, device: deviceId() })
+      }).then(function (r) { return r.json(); }).then(function (r) {
+        if (r && r.ok) {
+          state.code = v;
+          state.activation = { code: v, plan: r.plan, expires: r.expires };
+          save();
+          st.textContent = t('codeOk') + (r.expires ? ' ' + t('codeUntil') + ' ' + String(r.expires).slice(0, 10) : '');
+          st.className = 'hint';
+          schedule();
+        } else {
+          var reason = (r && r.reason) || 'unknown';
+          var msg = t('codeBad');
+          if (reason === 'expired') msg = t('codeExpired');
+          else if (reason === 'device_limit') msg = t('codeDevice');
+          else if (reason === 'revoked') msg = t('codeRevoked');
+          else if (reason === 'not_configured') msg = t('codeOffline');
+          st.textContent = msg; st.className = 'hint err';
+        }
+      }).catch(function () {
+        st.textContent = t('codeOffline'); st.className = 'hint err';
+      }).then(function () { btn.disabled = false; });
+    });
 
     window.addEventListener('resize', function () { clearTimeout(window.__rz); window.__rz = setTimeout(renderPreview, 180); });
   }
@@ -369,6 +453,10 @@
     $('#text').value = state.text || '';
     $('#fontSize').value = state.fontSize;
     applyI18n();
+    if (state.code) {
+      $('#codeInput').value = state.code;
+      $('#codeStatus').textContent = activated() ? t('codeSaved') : t('codeExpired');
+    }
     if (state.coverOn) {
       $('#coverToggle').setAttribute('aria-expanded', 'true');
       $('#coverBody').hidden = false;
