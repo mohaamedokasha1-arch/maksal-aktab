@@ -38,6 +38,7 @@
       textTitle: 'النص', textPlaceholder: 'الصق النص هنا، أو ارفع ملف PDF أو Word…',
       uploadFile: 'رفع ملف', trySample: 'جرّب مثال', clear: 'مسح', dropHere: 'سيب الملف هنا',
       styleTitle: 'شكل الكتابة', arFont: 'الخط العربي', enFont: 'الخط الإنجليزي',
+      watchWrite: 'شوفها وهي بتتكتب',
       copyPrompt: 'انسخ برومبت الحل لـAI', copied: 'البرومبت اتنسخ — الصقه في أي AI وارجع بالناتج هنا.', nothingToCopy: 'اكتب أو الصق النص الأول.',
       step1: '١. الكتابة والملفات', step2: '٢. الخط والورق', step3: '٣. التحميل',
       downloadTitle: 'التحميل', downloadHint: 'الملفات بتتنزّل بدقة 300 DPI، من غير علامة مائية.',
@@ -79,6 +80,7 @@
       textTitle: 'Text', textPlaceholder: 'Paste your text here, or upload a PDF or Word file…',
       uploadFile: 'Upload file', trySample: 'Try a sample', clear: 'Clear', dropHere: 'Drop the file here',
       styleTitle: 'Writing style', arFont: 'Arabic font', enFont: 'English font',
+      watchWrite: 'Watch it being written',
       copyPrompt: 'Copy AI prompt', copied: 'Prompt copied — paste it in any AI, then bring the answer back here.', nothingToCopy: 'Add some text first.',
       step1: '1. Text & files', step2: '2. Font & paper', step3: '3. Download',
       downloadTitle: 'Download', downloadHint: 'Files export at 300 DPI, no watermark.',
@@ -531,6 +533,31 @@
     $('#pngBtn').addEventListener('click', exportPng);
     $('#waBtn').addEventListener('click', shareWhatsapp);
     $('#videoBtn').addEventListener('click', exportVideo);
+
+    $('#writeBtn').addEventListener('click', function () {
+      var data = pages[state.page];
+      var cvs = $('#page');
+      if (!data || !window.VideoExport || !VideoExport.frameCanvas) { renderPreview(); return; }
+      var ctx = cvs.getContext('2d');
+      var dur = 3200, t0 = 0, busyEl = $('#busy');
+      if (busyEl) busyEl.hidden = true;
+      this.disabled = true;
+      var btn = this;
+      function step(now) {
+        if (!t0) t0 = now;
+        var p = Math.min(1, (now - t0) / dur);
+        var eased = Math.min(1, Math.max(0, (p - 0.03) / 0.94));
+        var c = VideoExport.frameCanvas(buildState(), data, eased);
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, cvs.width, cvs.height);
+        ctx.drawImage(c, 0, 0, cvs.width, cvs.height);
+        ctx.restore();
+        if (p < 1) { requestAnimationFrame(step); }
+        else { btn.disabled = false; renderPreview(); }
+      }
+      requestAnimationFrame(step);
+    });
     $('#pdfBtn').addEventListener('click', exportPdf);
 
     $('#coverToggle').addEventListener('click', function () {
@@ -771,5 +798,5 @@
     return new Blob([buf], { type: 'video/mp4' });
   }
 
-  global.VideoExport = { render: render, supported: supported };
+  global.VideoExport = { render: render, supported: supported, frameCanvas: frameCanvas };
 })(window);
