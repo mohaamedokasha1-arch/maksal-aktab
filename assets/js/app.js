@@ -37,10 +37,12 @@
   function applyPage(j) {
     var a = window.KhattiAccount;
     if (!a || !j) return;
+    var wasLocked = lockedPreview();
     if (j.pagesUsed != null) a.pagesUsed = j.pagesUsed;
     if (j.freeLimit != null) a.freeLimit = j.freeLimit;
     if (j.active != null) a.active = !!j.active;
     window.KhattiAccount = a;
+    if (lockedPreview() !== wasLocked) refreshPreviewLock();
   }
   var payNum = null;
   function loadPay() {
@@ -391,7 +393,62 @@
     return list[0];
   }
 
-  function renderPreview() {
+  // معاينة مقفولة: خلص الحد المجاني ومش مشترك — علامة مائية + جودة أقل
+  function lockedPreview() {
+    var a = window.KhattiAccount || {};
+    if (a.active) return false;
+    if (!a.loggedIn) return false;
+    var lim = Number(a.freeLimit || FREE_PAGES);
+    var used = Number(a.pagesUsed || 0);
+    return used >= lim;
+  }
+
+  function watermarkPreview(canvas, ctx) {
+    var w = canvas.width, h = canvas.height;
+    if (!w || !h) return;
+    var tmp = document.createElement('canvas');
+    tmp.width = Math.max(1, Math.round(w * 0.42));
+    tmp.height = Math.max(1, Math.round(h * 0.42));
+    var tctx = tmp.getContext('2d');
+    tctx.drawImage(canvas, 0, 0, tmp.width, tmp.height);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(tmp, 0, 0, w, h);
+
+    var a = window.KhattiAccount || {};
+    var line1 = 'maksal-aktab';
+    var line2 = String(a.email || '');
+    var size = Math.max(11, Math.round(w * 0.030));
+    var span = Math.hypot(w, h);
+    ctx.save();
+    ctx.translate(w / 2, h / 2);
+    ctx.rotate(-19 * Math.PI / 180);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    var stepY = size * 4.4;
+    var stepX = size * 11;
+    for (var y = -span / 2; y <= span / 2; y += stepY) {
+      var shift = (Math.round(y / stepY) % 2) ? stepX / 2 : 0;
+      for (var x = -span / 2; x <= span / 2; x += stepX) {
+        ctx.font = '700 ' + size + 'px "IBM Plex Sans Arabic", system-ui, sans-serif';
+        ctx.fillStyle = 'rgba(20,101,90,0.22)';
+        ctx.fillText(line1, x + shift, y);
+        if (line2) {
+          ctx.font = '600 ' + Math.round(size * 0.78) + 'px "IBM Plex Sans Arabic", system-ui, sans-serif';
+          ctx.fillStyle = 'rgba(20,101,90,0.18)';
+          ctx.fillText(line2, x + shift, y + size * 1.25);
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  function refreshPreviewLock() {
+    try { renderPreview({ noTrack: true }); } catch (e) {}
+  }
+
+  function renderPreview(opts) {
     var canvas = $('#page');
     var st = buildState();
     pages = Khatti.build(st);
@@ -413,8 +470,12 @@
     var page = pages[state.page];
     page.index = state.page;
     Khatti.draw(ctx, st, page);
+    var locked = lockedPreview();
+    if (locked) watermarkPreview(canvas, ctx);
+    var note = $('#wmNote');
+    if (note) note.hidden = !locked;
     updatePager();
-    if ((st.text || '').trim().length > 0) track('generate');
+    if (!(opts && opts.noTrack) && (st.text || '').trim().length > 0) track('generate');
   }
 
   function updatePager() {
@@ -640,6 +701,16 @@
 
     $('#prevPage').addEventListener('click', function () { if (state.page > 0) { state.page--; renderPreview(); } });
     $('#nextPage').addEventListener('click', function () { if (state.page < pages.length - 1) { state.page++; renderPreview(); } });
+
+    var pv = $('#page');
+    if (pv) {
+      pv.setAttribute('draggable', 'false');
+      try { pv.style.webkitUserDrag = 'none'; } catch (e) {}
+      try { pv.style.webkitTouchCallout = 'none'; } catch (e) {}
+      pv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+      pv.addEventListener('dragstart', function (e) { e.preventDefault(); });
+      pv.addEventListener('selectstart', function (e) { e.preventDefault(); });
+    }
 
     $('#pngBtn').addEventListener('click', exportPng);
     $('#waBtn').addEventListener('click', shareWhatsapp);
