@@ -48,6 +48,7 @@
       <button class="step is-on" type="button" data-step="1" role="tab" aria-selected="true" data-i18n="step1">١. الكتابة والملفات</button>
       <button class="step" type="button" data-step="2" role="tab" aria-selected="false" data-i18n="step2">٢. الخط والورق</button>
       <button class="step" type="button" data-step="3" role="tab" aria-selected="false" data-i18n="step3">٣. التحميل</button>
+      <button class="step" type="button" data-step="4" role="tab" aria-selected="false" data-i18n="step4">٤. حل الأسايمنت</button>
     </div>
     <div class="card" data-step="1">
       <div class="card-head">
@@ -90,6 +91,18 @@
       </div>
       <input type="file" id="fileInput" accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" hidden>
       <p class="hint" id="fileStatus" role="status"></p>
+    </div>
+
+    <div class="card" data-step="4">
+      <div class="card-head">
+        <h2 data-i18n="ocrTitle">حل الأسايمنت</h2>
+      </div>
+      <p class="hint" data-i18n="ocrHint">ارفع صورة الأسايمنت (أو PDF)، والأداة تقرا النص وتحطه في خانة الكتابة.</p>
+      <div class="row gap">
+        <input type="file" id="ocrFile" accept="image/*,application/pdf" style="max-width:260px">
+        <button class="btn primary" id="ocrBtn" type="button" data-i18n="ocrBtn">اقرا النص</button>
+      </div>
+      <p class="hint" id="ocrStatus" role="status"></p>
     </div>
 
     <div class="card" data-step="2">
@@ -147,7 +160,7 @@
 
       <label class="field range-field">
         <span data-i18n="jitterLabel">اهتزاز الخط</span>
-        <input type="range" id="jitter" min="0" max="100" step="5" value="60">
+        <input type="range" id="jitter" min="0" max="100" step="5" value="75">
       </label>
 
       <label class="field">
