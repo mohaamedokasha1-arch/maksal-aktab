@@ -25,7 +25,7 @@
   };
 
   var PEN_TYPES = {
-    rotring:   { ar: 'جاف رفيع (روتو)', en: 'Fine ballpoint (Rotring)', alpha: 0.72, weight: 0.3, blots: 0.08 },
+    rotring:   { ar: 'جاف رفيع (روتو)', en: 'Fine ballpoint (Rotring)', alpha: 0.6, weight: 0.12, blots: 0.06 },
     ballpoint: { ar: 'جاف',      en: 'Ballpoint', alpha: 0.92, weight: 1.0, blots: 0.35 },
     gel:       { ar: 'جل',       en: 'Gel',       alpha: 1.0,  weight: 1.15, blots: 0.75 },
     pencil:    { ar: 'رصاص',     en: 'Pencil',    alpha: 0.55, weight: 0.8, blots: 0.0 },
