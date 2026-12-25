@@ -1,7 +1,7 @@
 // GET /api/config — إعدادات الموقع العامة (أسعار، بانر عرض، حد مجاني)
 // كل حاجة هنا بتتعدل من صفحة الأدمن من غير كود.
 
-const DEFAULTS = {
+export const DEFAULTS = {
   freeLimit: 2,
   prices: {
     month: { label: 'شهر', days: 30, price: 250 },
