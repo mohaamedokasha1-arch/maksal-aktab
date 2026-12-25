@@ -7,6 +7,19 @@ const SESSION_DAYS = 30;
 const ITER = 100000;
 const FREE_DEFAULT = 2;
 
+const DAILY_LIMIT = 80;
+
+// تاريخ اليوم بتوقيت مصر (بيتصفّر مع نص الليل)
+function cairoDate(ts) {
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit'
+    }).format(new Date(ts || Date.now()));
+  } catch (e) {
+    return new Date((ts || Date.now()) + 2 * 3600000).toISOString().slice(0, 10);
+  }
+}
+
 function json(body, status, extra) {
   const headers = {
     'content-type': 'application/json; charset=utf-8',
@@ -74,6 +87,8 @@ function publicUser(u) {
     email: u.email,
     name: u.name || '',
     pagesUsed: Number(u.pagesUsed || 0),
+    dayPages: u.dayKey === cairoDate(now) ? Number(u.dayPages || 0) : 0,
+    dailyLimit: DAILY_LIMIT,
     active,
     plan: plan ? { code: plan.code, plan: plan.plan, days: plan.days, expires: plan.expires, activatedAt: plan.activatedAt } : null,
     daysLeft: active ? Math.max(1, Math.ceil((Date.parse(plan.expires) - now) / 86400000)) : 0
@@ -232,15 +247,22 @@ export async function onRequestPost(context) {
     const cfg = await siteConfig(kv);
     const freeLimit = Number(cfg.freeLimit || FREE_DEFAULT);
     const now = Date.now();
+    const today = cairoDate(now);
+    if (user.dayKey !== today) { user.dayKey = today; user.dayPages = 0; }
     const active = !!(user.plan && user.plan.expires && Date.parse(user.plan.expires) > now);
     const used = Number(user.pagesUsed || 0);
+    const dayPages = Number(user.dayPages || 0);
     const count = Math.min(Math.max(1, Number(body.count || 1)), 20);
     if (!active && used + count > freeLimit) {
-      return json({ ok: false, reason: 'free_limit', pagesUsed: used, freeLimit }, 402);
+      return json({ ok: false, reason: 'free_limit', pagesUsed: used, freeLimit, dayPages, dailyLimit: DAILY_LIMIT }, 402);
+    }
+    if (active && dayPages + count > DAILY_LIMIT) {
+      return json({ ok: false, reason: 'daily_limit', dayPages, dailyLimit: DAILY_LIMIT, pagesUsed: used, freeLimit }, 429);
     }
     user.pagesUsed = used + count;
+    user.dayPages = dayPages + count;
     await putUser(kv, user);
-    return json({ ok: true, pagesUsed: user.pagesUsed, freeLimit, active });
+    return json({ ok: true, pagesUsed: user.pagesUsed, freeLimit, active, dayPages: user.dayPages, dailyLimit: DAILY_LIMIT });
   }
 
   if (action === 'read') {
