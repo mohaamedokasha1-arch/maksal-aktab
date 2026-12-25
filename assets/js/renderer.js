@@ -274,19 +274,29 @@
         var segW = ctx.measureText(seg).width;
         var ptype = PEN_TYPES[state.penType] || PEN_TYPES.ballpoint;
         var alpha = (0.84 + rand() * 0.16) * ptype.alpha * (opts.ink || 1);
-        var jx = (rand() - .5) * 0.9;
-        var jy = (rand() - .5) * 1.5;
-        var rot = (rand() - .5) * 0.022;
-        var sy = 0.97 + rand() * 0.06;
+        var jk = (state.jitter == null ? 0.6 : state.jitter / 100);
+        var jx = (rand() - .5) * (0.5 + 1.9 * jk);
+        var jy = (rand() - .5) * (0.9 + 3.4 * jk);
+        var wave = Math.sin((segCursor + line.width * 0.35) / Math.max(60, g.right - g.left) * Math.PI * 2.4) * (0.5 + 2.6 * jk);
+        var rot = (rand() - .5) * (0.016 + 0.085 * jk);
+        var sy = 1 + (rand() - .5) * (0.03 + 0.05 * jk);
+        var th = Math.max(0, (rand() - .35) * 0.55 * jk);
         ctx.save();
-        if (dir === 'rtl') { ctx.translate(segCursor + jx, jy); ctx.textAlign = 'right'; }
-        else { ctx.translate(segCursor + jx, jy); ctx.textAlign = 'left'; }
+        if (dir === 'rtl') { ctx.translate(segCursor + jx, jy + wave); ctx.textAlign = 'right'; }
+        else { ctx.translate(segCursor + jx, jy + wave); ctx.textAlign = 'left'; }
         ctx.rotate(rot);
         ctx.scale(1, sy);
-        ctx.fillStyle = 'rgba(' + pen.rgb[0] + ',' + pen.rgb[1] + ',' + pen.rgb[2] + ',' + alpha.toFixed(3) + ')';
+        var ink = 'rgba(' + pen.rgb[0] + ',' + pen.rgb[1] + ',' + pen.rgb[2] + ',' + alpha.toFixed(3) + ')';
+        ctx.fillStyle = ink;
         ctx.fillText(seg, 0, 0);
+        if (th > 0.03) {
+          ctx.lineWidth = th;
+          ctx.strokeStyle = ink;
+          ctx.lineJoin = 'round';
+          ctx.strokeText(seg, 0, 0);
+        }
         ctx.restore();
-        segCursor += (dir === 'rtl' ? -(segW + 0.15) : (segW + 0.15));
+        segCursor += (dir === 'rtl' ? -(segW + 0.15 + (rand() - .5) * 1.1 * jk) : (segW + 0.15 + (rand() - .5) * 1.1 * jk));
       }
       if (boxes) boxes.push({ x: cursor, w: wordW, dir: dir, line: line, text: word });
       cursor += (dir === 'rtl' ? -(wordW + spaceW) : (wordW + spaceW));
