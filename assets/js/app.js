@@ -24,7 +24,7 @@
   var state = {
     lang: 'ar', text: '', arFont: 'Aref Ruqaa Ink', enFont: 'Caveat',
     fontSize: 21, paper: 'ruled', pen: 'blue', penType: 'ballpoint', headPen: 'red', tilt: 0.35, spacing: 1,
-    headerOn: false, headerName: '', headerDate: '',
+    headerOn: false, headerName: '', headerDate: '', corrections: false,
     coverOn: false, cover: { name: '', id: '', subject: '', doctor: '', heading: '' },
     code: '', activation: null, page: 0
   };
@@ -51,7 +51,7 @@
       chars: '{n} حرف', page: '{a} / {b}', pngDone: 'الصورة نزلت.', pdfDone: 'الـPDF نزل.',
       downloadVideo: 'فيديو', videoWorking: 'بنسجّل الفيديو… {p}%', videoDone: 'الفيديو نزل.', videoBad: 'المتصفح ده مش بيدعم تسجيل الفيديو. جرّب كروم على الكمبيوتر.',
       shareWa: 'واتساب', shareFallback: 'نزّلنا الصورة — ارفقها في واتساب من المعرض.',
-      penType: 'نوع القلم', fontUpload: 'ارفع خط من جهازك', fontLoaded: 'الخط اتحمّل: {n}', fontBad: 'الملف مش خط صالح.',
+      corrections: 'تصحيحات طبيعية (شطب وكوريكتور)', penType: 'نوع القلم', fontUpload: 'ارفع خط من جهازك', fontLoaded: 'الخط اتحمّل: {n}', fontBad: 'الملف مش خط صالح.',
       tilt: 'ميل الكتابة', spacing: 'المسافة بين السطور', headPen: 'لون العناوين',
       headerOn: 'اسم وتاريخ ورقم صفحة فوق الورقة', headerName: 'الاسم', headerDate: 'التاريخ',
       pricingTitle: 'الأسعار', pricingSub: 'جرّب مجانًا. تدفع لما تحتاج تكتب أكتر من صفحتين.',
@@ -88,7 +88,7 @@
       chars: '{n} chars', page: '{a} / {b}', pngDone: 'Image downloaded.', pdfDone: 'PDF downloaded.',
       downloadVideo: 'Video', videoWorking: 'Recording… {p}%', videoDone: 'Video downloaded.', videoBad: 'This browser cannot record video. Try Chrome on a computer.',
       shareWa: 'WhatsApp', shareFallback: 'Image downloaded — attach it in WhatsApp from your gallery.',
-      penType: 'Pen type', fontUpload: 'Upload your own font', fontLoaded: 'Font loaded: {n}', fontBad: 'That file is not a valid font.',
+      corrections: 'Natural corrections (strike / white-out)', penType: 'Pen type', fontUpload: 'Upload your own font', fontLoaded: 'Font loaded: {n}', fontBad: 'That file is not a valid font.',
       tilt: 'Writing tilt', spacing: 'Line spacing', headPen: 'Heading colour',
       headerOn: 'Name, date and page number at the top', headerName: 'Name', headerDate: 'Date',
       pricingTitle: 'Pricing', pricingSub: 'Start free. Pay when you need more than two pages.',
@@ -267,7 +267,7 @@
     return {
       text: state.text, arFont: pick(Khatti.AR_FONTS, state.arFont), enFont: pick(Khatti.EN_FONTS, state.enFont),
       fontSize: state.fontSize, paper: state.paper, pen: state.pen, penType: state.penType, headPen: state.headPen,
-      tilt: state.tilt, spacing: state.spacing,
+      tilt: state.tilt, spacing: state.spacing, corrections: state.corrections,
       headerOn: state.headerOn, headerName: state.headerName, headerDate: state.headerDate,
       coverOn: state.coverOn, cover: state.cover
     };
@@ -506,6 +506,7 @@
     $('#spacing').addEventListener('input', function (e) { state.spacing = +e.target.value; schedule(); save(); });
     $('#penType').addEventListener('change', function (e) { state.penType = e.target.value; schedule(); save(); });
     $('#headPen').addEventListener('change', function (e) { state.headPen = e.target.value; schedule(); save(); });
+    $('#corrections').addEventListener('change', function (e) { state.corrections = e.target.checked; schedule(); save(); });
     $('#headerOn').addEventListener('change', function (e) {
       state.headerOn = e.target.checked;
       $('#headerFields').hidden = !e.target.checked;
@@ -590,6 +591,7 @@
     $('#tilt').value = state.tilt;
     $('#spacing').value = state.spacing;
     $('#headerOn').checked = !!state.headerOn;
+    $('#corrections').checked = !!state.corrections;
     $('#headerFields').hidden = !state.headerOn;
     $('#headerName').value = state.headerName || '';
     $('#headerDate').value = state.headerDate || '';
