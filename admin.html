@@ -25,14 +25,15 @@
   button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
   .out{margin-top:12px;font-size:13px;color:var(--soft);white-space:pre-wrap}
   .code{font-family:ui-monospace,monospace;font-size:19px;font-weight:700;letter-spacing:1px;color:var(--accent)}
-  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  .tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
   th,td{text-align:start;padding:8px 6px;border-bottom:1px solid var(--line)}
   th{color:var(--soft);font-weight:600}
   .mono{font-family:ui-monospace,monospace}
   .pill{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11px;background:#eef4f2;color:#14655a}
   .pill.bad{background:#fdecea;color:#b3261e}
   .hint{font-size:12px;color:var(--soft);margin:6px 0 0}
-  @media (max-width:640px){body{padding:14px}.grid3{grid-template-columns:1fr}}
+  @media (max-width:640px){body{padding:14px}.grid3{grid-template-columns:1fr}table{font-size:11.5px}th,td{padding:6px 4px;white-space:nowrap}}
 </style>
 </head>
 <body>
@@ -189,7 +190,7 @@ function load() {
       var status = c.revoked ? '<span class="pill bad">موقوف</span>' : (c.usedBy ? '<span class="pill">مستخدم</span>' : (expired ? '<span class="pill bad">منتهي</span>' : '<span class="pill">متاح</span>'));
       return '<tr><td class="mono">' + c.code + '</td><td>' + (c.plan || '') + '</td><td>' + (c.days || '') + '</td><td>' + String(c.created || '').slice(0, 10) + '</td><td>' + (c.usedBy || '—') + '</td><td>' + status + '</td><td>' + (c.note || '') + '</td><td><button class="ghost" data-revoke="' + c.code + '">إيقاف</button></td></tr>';
     }).join('');
-    $('#list').innerHTML = '<table><thead><tr><th>الكود</th><th>الخطة</th><th>أيام</th><th>اتعمل</th><th>اتفتح على</th><th>الحالة</th><th>ملاحظة</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>';
+    $('#list').innerHTML = '<div class="tblwrap"><table><thead><tr><th>الكود</th><th>الخطة</th><th>أيام</th><th>اتعمل</th><th>اتفتح على</th><th>الحالة</th><th>ملاحظة</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>';
     Array.prototype.forEach.call(document.querySelectorAll('[data-revoke]'), function (b) {
       b.onclick = function () {
         if (!confirm('إيقاف الكود ' + b.dataset.revoke + '؟')) return;
@@ -210,7 +211,7 @@ function loadUsers() {
       var st = u.active ? '<span class="pill">شغال · ' + u.daysLeft + ' يوم</span>' : '<span class="pill bad">مجاني</span>';
       return '<tr><td dir="ltr" class="mono">' + u.email + '</td><td>' + (u.name || '—') + '</td><td>' + u.pagesUsed + '</td><td>' + st + '</td><td>' + String(u.expires || '').slice(0, 10) + '</td></tr>';
     }).join('');
-    box.innerHTML = '<p class="hint">إجمالي ' + r.count + ' مستخدم</p><table><thead><tr><th>الإيميل</th><th>الاسم</th><th>صفحات</th><th>الاشتراك</th><th>ينتهي</th></tr></thead><tbody>' + rows + '</tbody></table>';
+    box.innerHTML = '<p class="hint">إجمالي ' + r.count + ' مستخدم</p><div class="tblwrap"><table><thead><tr><th>الإيميل</th><th>الاسم</th><th>صفحات</th><th>الاشتراك</th><th>ينتهي</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
   }).catch(function () { box.textContent = 'معرفتش أجيب المستخدمين.'; });
 }
 
@@ -285,7 +286,7 @@ function loadStats() {
       var rows = r.days.slice().reverse().map(function (d) {
         return '<tr><td class="mono">' + d.date + '</td><td>' + d.visits + '</td><td>' + d.generates + '</td></tr>';
       }).join('');
-      box.innerHTML = head + '<table><thead><tr><th>اليوم</th><th>زيارات</th><th>صفحات</th></tr></thead><tbody>' + rows + '</tbody></table>';
+      box.innerHTML = head + '<div class="tblwrap"><table><thead><tr><th>اليوم</th><th>زيارات</th><th>صفحات</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
     })
     .catch(function () { box.textContent = 'معرفتش أجيب الإحصائيات.'; });
 }
