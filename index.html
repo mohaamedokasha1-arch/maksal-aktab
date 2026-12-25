@@ -99,7 +99,9 @@
       </div>
       <p class="hint" data-i18n="ocrHint">ارفع صورة الأسايمنت (أو PDF)، والأداة تقرا النص وتحطه في خانة الكتابة.</p>
       <div class="row gap">
-        <input type="file" id="ocrFile" accept="image/*,application/pdf" style="max-width:260px">
+        <input type="file" id="ocrFile" accept="image/*,application/pdf" hidden>
+        <button class="btn soft" id="ocrPick" type="button" data-i18n="ocrPick">اختار صورة</button>
+        <span class="hint" id="ocrFileName" data-i18n="ocrNoFile" style="align-self:center">مفيش ملف مختار</span>
         <button class="btn primary" id="ocrBtn" type="button" data-i18n="ocrBtn">اقرا النص</button>
       </div>
       <p class="hint" id="ocrStatus" role="status"></p>
