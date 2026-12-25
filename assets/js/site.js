@@ -220,6 +220,9 @@
       var freeLimit = Number(acct.freeLimit || cfg.freeLimit || 2);
       var used = Number(acct.pagesUsed || 0);
       var pct = Math.min(100, Math.round((used / freeLimit) * 100));
+      var dayLimit = Number(acct.dailyLimit || 80);
+      var dayUsed = Number(acct.dayPages || 0);
+      var dayPct = Math.min(100, Math.round((dayUsed / Math.max(1, dayLimit)) * 100));
       var payNum = (cfg && cfg.pay && cfg.pay.instapay) || '01225990584';
       var pickObj = (pickKey && cfg && cfg.prices) ? cfg.prices[pickKey] : null;
       var pickLabel = pickObj ? (pickObj.label || planName(pickKey)) : (pickKey ? planName(pickKey) : '');
@@ -252,6 +255,8 @@
               : '<div style="font-size:22px;font-weight:800;color:var(--accent)">' + money(used) + ' <span style="font-size:13px;font-weight:600;color:var(--ink-soft)">من ' + money(freeLimit) + '</span></div>') +
           '</div>' +
           '<div class="meter"><i style="width:' + (acct.active ? 100 : pct) + '%"></i></div>' +
+          (acct.active ? '<div class="day-meter"><p class="muted" style="margin:10px 0 0">استخدمت ' + money(dayUsed) + ' من ' + money(dayLimit) + ' صفحة النهاردة</p>' +
+            '<div class="meter"><i style="width:' + dayPct + '%"></i></div></div>' : '') +
           (acct.active ? '' : '<p class="muted" style="margin:10px 0 0">' + (used >= freeLimit ? 'خلصت الصفحتين. افتح اشتراكك بكود وكمّل.' : 'باقي ' + money(Math.max(0, freeLimit - used)) + ' صفحة مجانية على حسابك.') + '</p>' +
             (used >= freeLimit ? '<a class="btn-wide primary" href="#subscribe" style="margin-top:12px">اشترك وكمّل</a>' : '')) +
         '</div>' +
