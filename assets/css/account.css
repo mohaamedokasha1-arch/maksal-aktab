@@ -141,3 +141,20 @@
   .limit-actions .btn-wa,.limit-actions .btn-acc{width:100%}
   .card-box .btn-wa{width:100%}
 }
+
+/* ---------- كارت الاشتراك المفتوح + الكود ---------- */
+.sub-card.focus{animation:subGlow 2.2s ease-out 1}
+@keyframes subGlow{
+  0%{box-shadow:0 0 0 0 rgba(20,101,90,.34),var(--shadow)}
+  65%{box-shadow:0 0 0 12px rgba(20,101,90,0),var(--shadow)}
+  100%{box-shadow:0 0 0 0 rgba(20,101,90,0),var(--shadow)}
+}
+.plan-pick{margin:8px 0 12px}
+.plan-pick .pill{font-size:12.5px;font-weight:700}
+.pay-num{display:inline-block;direction:ltr;unicode-bidi:embed;font-variant-numeric:tabular-nums;
+  font-size:15px;letter-spacing:.6px;background:#fff;border:1px solid #EBDCB8;border-radius:8px;padding:2px 9px}
+.copy-num{border:1px solid #C9C2B3;background:#fff;color:#6B6558;border-radius:7px;padding:3px 10px;
+  font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;margin-inline-start:6px;vertical-align:2px}
+.copy-num:hover{border-color:#b3aa99;color:#2A2F36}
+.code-block{margin-top:16px;padding-top:14px;border-top:1px dashed #DCD5C6}
+.code-title{font-size:15px;font-weight:800;margin:0 0 2px}
