@@ -103,6 +103,12 @@
         <button class="btn primary" id="ocrBtn" type="button" data-i18n="ocrBtn">اقرا النص</button>
       </div>
       <p class="hint" id="ocrStatus" role="status"></p>
+      <div class="row gap" style="margin-top:6px">
+        <button class="btn soft" id="solveBtn" type="button" data-i18n="solveBtn">اطلع الحل</button>
+        <button class="btn ghost" id="useSolveBtn" type="button" data-i18n="useSolveBtn" hidden>استخدم الحل ده</button>
+      </div>
+      <p class="hint" id="solveStatus" role="status"></p>
+      <textarea id="solveOut" readonly hidden style="width:100%;min-height:130px;margin-top:8px;font:inherit;padding:10px;border:1px solid #e6e0d3;border-radius:12px;background:#fff"></textarea>
     </div>
 
     <div class="card" data-step="2">
