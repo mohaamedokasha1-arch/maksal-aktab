@@ -40,6 +40,8 @@
     var wasLocked = lockedPreview();
     if (j.pagesUsed != null) a.pagesUsed = j.pagesUsed;
     if (j.freeLimit != null) a.freeLimit = j.freeLimit;
+    if (j.dayPages != null) a.dayPages = j.dayPages;
+    if (j.dailyLimit != null) a.dailyLimit = j.dailyLimit;
     if (j.active != null) a.active = !!j.active;
     window.KhattiAccount = a;
     if (lockedPreview() !== wasLocked) refreshPreviewLock();
@@ -76,6 +78,15 @@
       if (wa) wa.setAttribute('href', waHref(n));
     });
   }
+  function blockDaily(dayPages, dayLimit) {
+    var el = $('#fileStatus');
+    if (!el) return;
+    el.className = 'hint';
+    el.innerHTML = '<div class="limit-box"><p class="limit-title">وصلت حد النهاردة ' + num(dayLimit || 80) + ' صفحة</p>' +
+      '<p class="limit-sub">جرّب تاني بكرة — الحد بيتصفّر الساعة ١٢ بالليل.</p>' +
+      '<div class="limit-actions"><a class="btn-acc" href="/account">صفحة حسابي</a></div></div>';
+  }
+
   // بيرجع {ok:true, n} أو {ok:false, left} — السيرفر هو اللي بيحسب مش المتصفح
   async function reservePage(count) {
     var n = Math.max(1, Number(count || 1));
@@ -88,6 +99,10 @@
     var j = await postPage(n);
     applyPage(j);
     if (j && j.ok) return { ok: true, n: n };
+    if (j && j.reason === 'daily_limit') {
+      blockDaily(Number(j.dayPages || 0), Number(j.dailyLimit || 80));
+      return { ok: false, left: 0 };
+    }
     if (j && j.reason === 'free_limit') {
       var left = Math.max(0, Number(j.freeLimit || FREE_PAGES) - Number(j.pagesUsed || 0));
       if (left > 0 && n > left) return { ok: false, left: left };
