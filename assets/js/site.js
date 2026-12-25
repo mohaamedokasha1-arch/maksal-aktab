@@ -80,7 +80,7 @@
     bell.appendChild(dot);
     var panel = el('div', 'notif-panel');
     panel.hidden = true;
-    var chip = el('a', 'ghost-btn', esc(acct.name || acct.email.split('@')[0]));
+    var chip = el('a', 'ghost-btn', esc(acct.name || (acct.email || '').split('@')[0] || 'حسابي'));
     chip.href = '/account';
     chip.style.textDecoration = 'none';
     wrap.appendChild(bell); wrap.appendChild(chip); wrap.appendChild(panel);
