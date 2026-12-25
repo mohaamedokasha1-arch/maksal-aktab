@@ -270,6 +270,7 @@
     ctx.textBaseline = 'alphabetic';
 
     var wordLimit = Math.round(line.words.length * reveal);
+    var boxes = opts.boxes;
     for (var i = 0; i < line.words.length; i++) {
       if (i >= wordLimit) break;
       var word = line.words[i];
@@ -299,6 +300,7 @@
         ctx.restore();
         segCursor += (dir === 'rtl' ? -(segW + 0.15) : (segW + 0.15));
       }
+      if (boxes) boxes.push({ x: cursor, w: wordW, dir: dir, line: line, text: word });
       cursor += (dir === 'rtl' ? -(wordW + spaceW) : (wordW + spaceW));
     }
     if (opts.underline) {
@@ -441,12 +443,33 @@
             c.fill();
           }
         }
+        var allBoxes = [];
         for (var i = 0; i < page.lines.length; i++) {
           var line = page.lines[i];
           var fatigue = i / n;
+          line.__y = y;
           var rev = (state.reveal == null) ? 1 : Math.max(0, Math.min(1, state.reveal * page.lines.length - i));
-          drawLine(c, line, y, state, g, rand, line.dir || 'rtl', { fatigue: fatigue, ink: inkVariation, reveal: rev });
+          if (!line.heading) drawLine(c, line, y, state, g, rand, line.dir || 'rtl', { fatigue: fatigue, ink: inkVariation, reveal: rev, boxes: allBoxes });
           y += g.lineH;
+        }
+
+        if (state.corrections && allBoxes.length > 6) {
+          var cr = rng(seed + 555);
+          var picks = 1 + Math.floor(cr() * 2);
+          for (var k = 0; k < picks; k++) {
+            var box = allBoxes[Math.floor(cr() * allBoxes.length)];
+            var ly = box.line.__y || g.top;
+            var top = ly - g.size * 0.62;
+            // شطب خفيف فوق الكلمة (النص بيفضل زي ما هو)
+            c.strokeStyle = 'rgba(0,0,0,.8)';
+            c.lineWidth = Math.max(1, g.size * 0.032);
+            for (var t = 0; t < 2; t++) {
+              c.beginPath();
+              c.moveTo(box.x - box.w - 1, top + g.size * 0.5 + t * 2.4);
+              c.lineTo(box.x + 1, top + g.size * 0.5 + t * 2.4);
+              c.stroke();
+            }
+          }
         }
       }, pen.rgb);
 
