@@ -95,7 +95,6 @@
       setTimeout(function () { location.href = '/login?next=' + encodeURIComponent('/'); }, 900);
       return { ok: false, left: 0 };
     }
-    if (accountActive()) return { ok: true, n: n };
     var j = await postPage(n);
     applyPage(j);
     if (j && j.ok) return { ok: true, n: n };
