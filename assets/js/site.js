@@ -329,7 +329,7 @@
       }).join('');
       host.innerHTML = '<div class="plans">' + html + '</div>' +
         '<div class="free-row"><div><p class="card-title" style="margin:0">لسه بتجرّب؟</p>' +
-        '<p class="muted" style="margin:2px 0 0">أول صفحتين مجانًا على حسابك — من غير كارت.</p></div>' +
+        '<p class="muted" style="margin:2px 0 0">أول صفحتين مجانًا على حسابك — من غير أي دفع.</p></div>' +
         '<a class="btn-wide outline" style="width:auto;padding:10px 18px" href="/login">ابدأ مجانًا</a></div>' +
         '<p class="pay-note">الدفع InstaPay على <b>' + esc((cfg.pay && cfg.pay.instapay) || '') + '</b> · بعد التحويل ابعتلنا الصورة على واتساب، والكود بيوصلك في نفس اليوم.</p>';
     }).catch(function () {
