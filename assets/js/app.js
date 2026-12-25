@@ -23,7 +23,7 @@
   }
   var state = {
     lang: 'ar', text: '', arFont: 'Aref Ruqaa Ink', enFont: 'Caveat',
-    fontSize: 21, paper: 'ruled', pen: 'blue', headPen: 'red', tilt: 0.35, spacing: 1,
+    fontSize: 21, paper: 'ruled', pen: 'blue', penType: 'ballpoint', headPen: 'red', tilt: 0.35, spacing: 1,
     headerOn: false, headerName: '', headerDate: '',
     coverOn: false, cover: { name: '', id: '', subject: '', doctor: '', heading: '' },
     code: '', activation: null, page: 0
@@ -49,7 +49,7 @@
       extracted: 'تم استخراج {n} حرف من الملف.', badFile: 'الملف مش مدعوم. جرّب PDF أو DOCX أو TXT.',
       pdfFail: 'مش قادر أقرأ الـPDF ده (ممكن يكون صورة مسكانر). جرّب تنسخ النص وتلصقه.',
       chars: '{n} حرف', page: '{a} / {b}', pngDone: 'الصورة نزلت.', pdfDone: 'الـPDF نزل.',
-      fontUpload: 'ارفع خط من جهازك', fontLoaded: 'الخط اتحمّل: {n}', fontBad: 'الملف مش خط صالح.',
+      penType: 'نوع القلم', fontUpload: 'ارفع خط من جهازك', fontLoaded: 'الخط اتحمّل: {n}', fontBad: 'الملف مش خط صالح.',
       tilt: 'ميل الكتابة', spacing: 'المسافة بين السطور', headPen: 'لون العناوين',
       headerOn: 'اسم وتاريخ ورقم صفحة فوق الورقة', headerName: 'الاسم', headerDate: 'التاريخ',
       pricingTitle: 'الأسعار', pricingSub: 'جرّب مجانًا. تدفع لما تحتاج تكتب أكتر من صفحتين.',
@@ -84,7 +84,7 @@
       extracted: 'Extracted {n} characters from the file.', badFile: 'Unsupported file. Try PDF, DOCX or TXT.',
       pdfFail: 'Could not read that PDF (it may be a scan). Copy the text and paste it instead.',
       chars: '{n} chars', page: '{a} / {b}', pngDone: 'Image downloaded.', pdfDone: 'PDF downloaded.',
-      fontUpload: 'Upload your own font', fontLoaded: 'Font loaded: {n}', fontBad: 'That file is not a valid font.',
+      penType: 'Pen type', fontUpload: 'Upload your own font', fontLoaded: 'Font loaded: {n}', fontBad: 'That file is not a valid font.',
       tilt: 'Writing tilt', spacing: 'Line spacing', headPen: 'Heading colour',
       headerOn: 'Name, date and page number at the top', headerName: 'Name', headerDate: 'Date',
       pricingTitle: 'Pricing', pricingSub: 'Start free. Pay when you need more than two pages.',
@@ -123,7 +123,7 @@
     try {
       localStorage.setItem('khatti', JSON.stringify({
         lang: state.lang, text: state.text, arFont: state.arFont, enFont: state.enFont,
-        fontSize: state.fontSize, paper: state.paper, pen: state.pen, headPen: state.headPen,
+        fontSize: state.fontSize, paper: state.paper, pen: state.pen, penType: state.penType, headPen: state.headPen,
         tilt: state.tilt, spacing: state.spacing,
         headerOn: state.headerOn, headerName: state.headerName, headerDate: state.headerDate,
         coverOn: state.coverOn, cover: state.cover, code: state.code, activation: state.activation
@@ -191,6 +191,18 @@
       pl.appendChild(b);
     });
 
+    var pt = $('#penType');
+    if (pt) {
+      pt.innerHTML = '';
+      Object.keys(Khatti.PEN_TYPES).forEach(function (key) {
+        var o = document.createElement('option');
+        o.value = key;
+        o.textContent = state.lang === 'ar' ? Khatti.PEN_TYPES[key].ar : Khatti.PEN_TYPES[key].en;
+        pt.appendChild(o);
+      });
+      pt.value = state.penType || 'ballpoint';
+    }
+
     var hp = $('#headPen');
     if (hp) {
       hp.innerHTML = '';
@@ -250,7 +262,7 @@
   function buildState() {
     return {
       text: state.text, arFont: pick(Khatti.AR_FONTS, state.arFont), enFont: pick(Khatti.EN_FONTS, state.enFont),
-      fontSize: state.fontSize, paper: state.paper, pen: state.pen, headPen: state.headPen,
+      fontSize: state.fontSize, paper: state.paper, pen: state.pen, penType: state.penType, headPen: state.headPen,
       tilt: state.tilt, spacing: state.spacing,
       headerOn: state.headerOn, headerName: state.headerName, headerDate: state.headerDate,
       coverOn: state.coverOn, cover: state.cover
@@ -450,6 +462,7 @@
     $('#fontSize').addEventListener('input', function (e) { state.fontSize = +e.target.value; schedule(); save(); });
     $('#tilt').addEventListener('input', function (e) { state.tilt = +e.target.value; schedule(); save(); });
     $('#spacing').addEventListener('input', function (e) { state.spacing = +e.target.value; schedule(); save(); });
+    $('#penType').addEventListener('change', function (e) { state.penType = e.target.value; schedule(); save(); });
     $('#headPen').addEventListener('change', function (e) { state.headPen = e.target.value; schedule(); save(); });
     $('#headerOn').addEventListener('change', function (e) {
       state.headerOn = e.target.checked;
