@@ -513,6 +513,15 @@
     try { renderPreview({ noTrack: true }); } catch (e) {}
   }
 
+  function loadFontFace(f) {
+    if (!f || !f.id || !document.fonts) return Promise.resolve();
+    try { return document.fonts.load((f.weight || 400) + ' 21px "' + f.id + '"', 'أبجد ABC'); }
+    catch (e) { return Promise.resolve(); }
+  }
+  function prefetchFonts(list) {
+    (list || []).forEach(function (f) { loadFontFace(f); });
+  }
+
   function renderPreview(opts) {
     var canvas = $('#page');
     var st = buildState();
@@ -748,8 +757,22 @@
 
     var jit = $('#jitter');
     if (jit) jit.addEventListener('input', function () { state.jitter = parseInt(jit.value, 10); schedule(); save(); });
-    $('#arFont').addEventListener('change', function (e) { state.arFont = e.target.value; schedule(); save(); });
-    $('#enFont').addEventListener('change', function (e) { state.enFont = e.target.value; schedule(); save(); });
+    $('#arFont').addEventListener('change', function (e) {
+      state.arFont = e.target.value; save();
+      loadFontFace(pick(Khatti.AR_FONTS, state.arFont)).then(function () { renderPreview(); });
+    });
+    $('#enFont').addEventListener('change', function (e) {
+      state.enFont = e.target.value; save();
+      loadFontFace(pick(Khatti.EN_FONTS, state.enFont)).then(function () { renderPreview(); });
+    });
+    [['#arFont', function () { return Khatti.AR_FONTS; }], ['#enFont', function () { return Khatti.EN_FONTS; }]].forEach(function (pair) {
+      var sel = $(pair[0]);
+      if (!sel) return;
+      var warm = function () { prefetchFonts(pair[1]()); };
+      sel.addEventListener('pointerdown', warm);
+      sel.addEventListener('focus', warm);
+      sel.addEventListener('touchstart', warm, { passive: true });
+    });
     $('#fontSize').addEventListener('input', function (e) { state.fontSize = +e.target.value; schedule(); save(); });
     $('#tilt').addEventListener('input', function (e) { state.tilt = +e.target.value; schedule(); save(); });
     $('#spacing').addEventListener('input', function (e) { state.spacing = +e.target.value; schedule(); save(); });
@@ -949,11 +972,8 @@
       $('#coverBody').hidden = false;
     }
     try {
-      var faces = [];
-      Khatti.AR_FONTS.concat(Khatti.EN_FONTS).forEach(function (f) {
-        faces.push(document.fonts.load(f.weight + ' 21px "' + f.id + '"', 'أبجد ABC'));
-      });
-      await Promise.all(faces);
+      var cur = buildState();
+      await Promise.all([loadFontFace(cur.arFont), loadFontFace(cur.enFont)]);
     } catch (e) {}
     renderPreview();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(renderPreview);
