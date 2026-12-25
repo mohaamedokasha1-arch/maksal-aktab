@@ -263,14 +263,15 @@
 
         '<div class="card-box hl sub-card" id="subscribe">' +
           '<p class="card-title">إزاي تفتح الاشتراك؟</p>' +
-          pickLine +
+          '<div class="plan-pick-row" id="subPlans"></div>' +
+          '<div id="subPick">' + pickLine + '</div>' +
           '<ol class="pay-steps">' +
             '<li>حوّل على إنستاباي <b class="pay-num">' + esc(payNum) + '</b><button type="button" class="copy-num" id="copyNum">نسخ</button></li>' +
             '<li>ابعت صورة التحويل على واتساب نفس الرقم</li>' +
             '<li>هيوصلك كود على واتساب</li>' +
             '<li>حط الكود هنا تحت، والاشتراك يفتح على طول</li>' +
           '</ol>' +
-          '<a class="btn-wa" href="' + waHref(payNum, pickLabel) + '" target="_blank" rel="noopener">ابعت التحويل على واتساب</a>' +
+          '<a class="btn-wa" id="subWa" href="' + waHref(payNum, pickLabel) + '" target="_blank" rel="noopener">ابعت التحويل على واتساب</a>' +
           '<div class="code-block">' +
             '<p class="code-title">حط الكود هنا</p>' +
             '<p class="muted" style="margin:0 0 10px">الكود بيوصلك على واتساب بعد التحويل.</p>' +
@@ -286,6 +287,30 @@
         '</div>' +
 
         '<p class="muted center" style="margin-top:14px"><a href="/pricing" style="color:var(--accent);font-weight:700;text-decoration:none">شوف الباقات</a> · <a href="/" style="color:var(--accent);font-weight:700;text-decoration:none">ابدأ صفحة جديدة</a></p>';
+
+      var subPlans = $('#subPlans');
+      if (subPlans) {
+        var prices = (cfg && cfg.prices) || {};
+        var order = ['month', 'three', 'term'].filter(function (k) { return prices[k]; });
+        subPlans.innerHTML = order.map(function (k) {
+          var it = prices[k];
+          return '<button type="button" class="plan-pick-btn' + (k === pickKey ? ' is-on' : '') + '" data-pick="' + k + '">' +
+            esc(it.label || k) + ' — ' + Number(it.price || 0).toLocaleString('en-US') + ' جنيه</button>';
+        }).join('');
+        Array.prototype.forEach.call(subPlans.querySelectorAll('[data-pick]'), function (b) {
+          b.addEventListener('click', function () {
+            var k = b.getAttribute('data-pick');
+            var it = prices[k] || {};
+            Array.prototype.forEach.call(subPlans.querySelectorAll('[data-pick]'), function (x) { x.classList.remove('is-on'); });
+            b.classList.add('is-on');
+            var label = it.label || k;
+            var pick = $('#subPick');
+            if (pick) pick.innerHTML = '<div class="plan-pick"><span class="pill accent">الباقة اللي اختارتها: ' + esc(label) + ' — ' + Number(it.price || 0).toLocaleString('en-US') + ' جنيه</span></div>';
+            var wa = $('#subWa');
+            if (wa) wa.setAttribute('href', waHref(payNum, label));
+          });
+        });
+      }
 
       if (wantFocus) {
         var subCard = $('#subscribe');
