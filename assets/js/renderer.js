@@ -281,7 +281,7 @@
         var jx = (rand() - .5) * (0.3 + 2.9 * jk);
         var jy = (rand() - .5) * (0.5 + 5.6 * jk);
         var wave = Math.sin((segCursor + line.width * 0.35) / Math.max(60, g.right - g.left) * Math.PI * 2.4) * (0.2 + 4.4 * jk);
-        var rot = (rand() - .5) * (0.006 + 0.13 * jk);
+        var rot = (rand() - .5) * (0.003 + 0.03 * jk);
         var sy = 1 + (rand() - .5) * (0.01 + 0.075 * jk);
         var th = Math.max(0, (rand() - .35) * 0.55 * jk);
         ctx.save();
