@@ -4,7 +4,7 @@
 
 const SESSION_COOKIE = 'mk_session';
 const SESSION_DAYS = 30;
-const ITER = 120000;
+const ITER = 100000;
 const FREE_DEFAULT = 2;
 
 function json(body, status, extra) {
