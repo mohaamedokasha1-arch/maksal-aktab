@@ -513,6 +513,9 @@
     try { renderPreview({ noTrack: true }); } catch (e) {}
   }
 
+  var enLoaded = false;
+  function needsEn(text) { return /[A-Za-z]/.test(text || ''); }
+
   function loadFontFace(f) {
     if (!f || !f.id || !document.fonts) return Promise.resolve();
     try { return document.fonts.load((f.weight || 400) + ' 21px "' + f.id + '"', 'أبجد ABC'); }
@@ -544,6 +547,10 @@
     var page = pages[state.page];
     page.index = state.page;
     Khatti.draw(ctx, st, page);
+    if (!enLoaded && needsEn(st.text)) {
+      enLoaded = true;
+      loadFontFace(st.enFont).then(function () { renderPreview({ noTrack: true }); });
+    }
     var locked = lockedPreview(state.page);
     if (locked) watermarkPreview(canvas, ctx);
     var note = $('#wmNote');
@@ -973,7 +980,9 @@
     }
     try {
       var cur = buildState();
-      await Promise.all([loadFontFace(cur.arFont), loadFontFace(cur.enFont)]);
+      var pre = [loadFontFace(cur.arFont)];
+      if (needsEn(cur.text)) { enLoaded = true; pre.push(loadFontFace(cur.enFont)); }
+      await Promise.all(pre);
     } catch (e) {}
     renderPreview();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(renderPreview);
