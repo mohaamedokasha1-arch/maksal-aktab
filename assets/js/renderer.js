@@ -25,6 +25,7 @@
   };
 
   var PEN_TYPES = {
+    rotring:   { ar: 'جاف رفيع (روتو)', en: 'Fine ballpoint (Rotring)', alpha: 0.72, weight: 0.3, blots: 0.08 },
     ballpoint: { ar: 'جاف',      en: 'Ballpoint', alpha: 0.92, weight: 1.0, blots: 0.35 },
     gel:       { ar: 'جل',       en: 'Gel',       alpha: 1.0,  weight: 1.15, blots: 0.75 },
     pencil:    { ar: 'رصاص',     en: 'Pencil',    alpha: 0.55, weight: 0.8, blots: 0.0 },
@@ -284,7 +285,7 @@
         var wave = Math.sin((segCursor + line.width * 0.35) / Math.max(60, g.right - g.left) * Math.PI * 2.4) * (0.2 + 4.4 * jk);
         var rot = (rand() - .5) * (0.003 + 0.03 * jk);
         var sy = 1 + (rand() - .5) * (0.01 + 0.075 * jk);
-        var th = Math.max(0, (rand() - .35) * 0.55 * jk);
+        var th = Math.max(0, (rand() - .35) * 0.55 * jk) * ((PEN_TYPES[state.penType] || PEN_TYPES.ballpoint).weight || 1);
         ctx.save();
         if (latinWord) {
           var lx = dir === 'rtl' ? segCursor - segW : segCursor;
