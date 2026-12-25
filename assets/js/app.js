@@ -613,6 +613,9 @@
 
   async function boot() {
     load();
+    if (!Khatti.AR_FONTS.some(function (f) { return f.id === state.arFont; })) state.arFont = Khatti.AR_FONTS[0].id;
+    if (!Khatti.EN_FONTS.some(function (f) { return f.id === state.enFont; })) state.enFont = Khatti.EN_FONTS[0].id;
+    $('#arFont').value = state.arFont; $('#enFont').value = state.enFont;
     bind();
     if (!state.text) state.text = SAMPLE;
     $('#text').value = state.text || '';
