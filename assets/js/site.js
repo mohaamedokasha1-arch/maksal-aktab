@@ -333,8 +333,8 @@
         return '<div class="plan' + (best ? ' best' : '') + '">' +
           (best ? '<span class="plan-badge">أوفر باقة</span>' : '') +
           '<div class="plan-name">' + esc(it.label || labels[k]) + '</div>' +
-          '<div class="plan-price">' + Number(it.price || 0).toLocaleString('ar-EG') + ' <small>جنيه</small></div>' +
-          '<p class="plan-note">' + (it.was ? '<s>' + Number(it.was).toLocaleString('ar-EG') + ' جنيه</s> · بتوفر ' + Number(it.was - it.price).toLocaleString('ar-EG') + ' جنيه' : num(it.days || 0) + ' يوم من التفعيل') + '</p>' +
+          '<div class="plan-price">' + Number(it.price || 0).toLocaleString('en-US') + ' <small>جنيه</small></div>' +
+          '<p class="plan-note">' + (it.was ? '<s>' + Number(it.was).toLocaleString('en-US') + ' جنيه</s> · بتوفر ' + Number(it.was - it.price).toLocaleString('en-US') + ' جنيه' : num(it.days || 0) + ' يوم من التفعيل') + '</p>' +
           '<ul>' + (feats[k] || []).map(function (f) { return '<li>' + f + '</li>'; }).join('') + '</ul>' +
           '<a class="btn-wide ' + (best ? 'primary' : 'outline') + '" href="/account">اختار ' + esc(it.label || labels[k]) + '</a>' +
         '</div>';
@@ -361,8 +361,8 @@
         var best = k === 'three';
         return '<div class="mini-plan' + (best ? ' best' : '') + '">' +
           '<div class="mini-name">' + esc(it.label) + '</div>' +
-          '<div class="mini-price">' + Number(it.price || 0).toLocaleString('ar-EG') + ' <small>جنيه</small></div>' +
-          '<div class="mini-note">' + (it.was ? '<s>' + Number(it.was).toLocaleString('ar-EG') + '</s> · توفير ' + Number(it.was - it.price).toLocaleString('ar-EG') : num(it.days || 0) + ' يوم') + '</div>' +
+          '<div class="mini-price">' + Number(it.price || 0).toLocaleString('en-US') + ' <small>جنيه</small></div>' +
+          '<div class="mini-note">' + (it.was ? '<s>' + Number(it.was).toLocaleString('en-US') + '</s> · توفير ' + Number(it.was - it.price).toLocaleString('en-US') : num(it.days || 0) + ' يوم') + '</div>' +
         '</div>';
       }).join('');
       host.innerHTML = '<div class="mini-plans">' + html + '</div>' +
