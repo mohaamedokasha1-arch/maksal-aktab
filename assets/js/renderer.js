@@ -32,21 +32,9 @@
   };
 
   var AR_FONTS = [
-    { id: 'Aref Ruqaa Ink',      ar: 'رقعة بالحبر',      en: 'Ruqaa Ink',        weight: 400 },
-    { id: 'Aref Ruqaa',          ar: 'رقعة نظيفة',       en: 'Ruqaa',            weight: 400 },
-    { id: 'Gulzar',              ar: 'نستعليق جُلزار',    en: 'Gulzar (nastaliq)',weight: 400 },
-    { id: 'Mirza',               ar: 'نستعليق مِرزا',     en: 'Mirza (nastaliq)', weight: 400 },
-    { id: 'Lemonada',            ar: 'ليموندا (مستدير)',  en: 'Lemonada',         weight: 400 },
-    { id: 'Playpen Sans Arabic', ar: 'بلايبن (بسيط)',     en: 'Playpen (clean)',  weight: 400 },
-    { id: 'Amiri',               ar: 'نسخ أميري',         en: 'Amiri (naskh)',    weight: 400 },
-    { id: 'Baloo Bhaijaan 2', ar: 'بالو باهيجان', en: 'Baloo Bhaijaan 2', weight: 400 },
-    { id: 'Vibes', ar: 'فايبس (زخرفي)', en: 'Vibes', weight: 400 },
-    { id: 'Alkalami', ar: 'الكلامي', en: 'Alkalami', weight: 400 },
-    { id: 'Ruwudu', ar: 'رودو', en: 'Ruwudu', weight: 400 },
-    { id: 'Marhey', ar: 'مارهي (مِرِح)', en: 'Marhey', weight: 400 },
-    { id: 'Katibeh', ar: 'كاتبة', en: 'Katibeh', weight: 400 },
-    { id: 'Lateef', ar: 'لطيف', en: 'Lateef', weight: 400 },
-    { id: 'Harmattan', ar: 'هرمتان', en: 'Harmattan', weight: 400 }
+    { id: 'Playpen Sans Arabic', ar: 'بلايبن (إيد بسيطة)', en: 'Playpen (clean hand)', weight: 400 },
+    { id: 'Alkalami',            ar: 'الكلامي (إيد كانو)',  en: 'Alkalami (Kano hand)',  weight: 400 },
+    { id: 'Ruwudu',              ar: 'رودو (إيد)',         en: 'Ruwudu (hand)',         weight: 400 }
   ];
 
   var EN_FONTS = [
