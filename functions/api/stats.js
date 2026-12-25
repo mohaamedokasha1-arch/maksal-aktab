@@ -62,8 +62,10 @@ export async function onRequestGet(context) {
   if (!kv) return json({ ok: false, reason: 'not_configured' }, 500);
 
   const token = request.headers.get('x-admin-token') || '';
-  const expected = env.ADMIN_TOKEN || (await kv.get('config:admin_token')) || '';
-  if (!expected || token !== expected) return json({ ok: false, reason: 'unauthorized' }, 401);
+  const envToken = env.ADMIN_TOKEN || '';
+  const kvToken = (await kv.get('config:admin_token')) || '';
+  const tokenOk = (!!envToken && token === envToken) || (!!kvToken && token === kvToken);
+  if (!tokenOk) return json({ ok: false, reason: 'unauthorized' }, 401);
 
   const url = new URL(request.url);
   const days = Math.min(60, Math.max(1, parseInt(url.searchParams.get('days') || '14', 10) || 14));
