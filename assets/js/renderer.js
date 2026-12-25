@@ -39,14 +39,14 @@
     { id: 'Lemonada',            ar: 'ليموندا (مستدير)',  en: 'Lemonada',         weight: 400 },
     { id: 'Playpen Sans Arabic', ar: 'بلايبن (بسيط)',     en: 'Playpen (clean)',  weight: 400 },
     { id: 'Amiri',               ar: 'نسخ أميري',         en: 'Amiri (naskh)',    weight: 400 },
-    { id: 'Baloo Bhaijaan 2', ar: 'Baloo Bhaijaan 2', en: 'Baloo Bhaijaan 2', weight: 400 },
-    { id: 'Vibes', ar: 'Vibes', en: 'Vibes', weight: 400 },
-    { id: 'Alkalami', ar: 'Alkalami', en: 'Alkalami', weight: 400 },
-    { id: 'Ruwudu', ar: 'Ruwudu', en: 'Ruwudu', weight: 400 },
-    { id: 'Marhey', ar: 'Marhey', en: 'Marhey', weight: 400 },
-    { id: 'Katibeh', ar: 'Katibeh', en: 'Katibeh', weight: 400 },
-    { id: 'Lateef', ar: 'Lateef', en: 'Lateef', weight: 400 },
-    { id: 'Harmattan', ar: 'Harmattan', en: 'Harmattan', weight: 400 }
+    { id: 'Baloo Bhaijaan 2', ar: 'بالو باهيجان', en: 'Baloo Bhaijaan 2', weight: 400 },
+    { id: 'Vibes', ar: 'فايبس (زخرفي)', en: 'Vibes', weight: 400 },
+    { id: 'Alkalami', ar: 'الكلامي', en: 'Alkalami', weight: 400 },
+    { id: 'Ruwudu', ar: 'رودو', en: 'Ruwudu', weight: 400 },
+    { id: 'Marhey', ar: 'مارهي (مِرِح)', en: 'Marhey', weight: 400 },
+    { id: 'Katibeh', ar: 'كاتبة', en: 'Katibeh', weight: 400 },
+    { id: 'Lateef', ar: 'لطيف', en: 'Lateef', weight: 400 },
+    { id: 'Harmattan', ar: 'هرمتان', en: 'Harmattan', weight: 400 }
   ];
 
   var EN_FONTS = [
