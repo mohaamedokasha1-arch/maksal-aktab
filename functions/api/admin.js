@@ -35,12 +35,21 @@ export async function onRequestPost(context) {
   if (!kv) return json({ ok: false, reason: 'not_configured' }, 500);
 
   const token = request.headers.get('x-admin-token') || '';
-  const expected = env.ADMIN_TOKEN || (await kv.get('config:admin_token')) || '';
-  if (!expected || token !== expected) return json({ ok: false, reason: 'unauthorized' }, 401);
+  const envToken = env.ADMIN_TOKEN || '';
+  const kvToken = (await kv.get('config:admin_token')) || '';
+  const tokenOk = (!!envToken && token === envToken) || (!!kvToken && token === kvToken);
+  if (!tokenOk) return json({ ok: false, reason: 'unauthorized' }, 401);
 
   let body;
   try { body = await request.json(); } catch (e) { return json({ ok: false, reason: 'bad_request' }, 400); }
   const action = String(body.action || '');
+
+  if (action === 'settoken') {
+    const next = String(body.token || '').trim();
+    if (next.length < 12) return json({ ok: false, reason: 'weak' }, 400);
+    await kv.put('config:admin_token', next);
+    return json({ ok: true });
+  }
 
   if (action === 'create') {
     const plan = PLAN_DAYS[body.plan] ? body.plan : 'month';
