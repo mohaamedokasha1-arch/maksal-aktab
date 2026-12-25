@@ -1,0 +1,336 @@
+/* خطّي — محرك الرسم: يوزّع النص على ورق ويطلعه بخط إيد */
+(function (global) {
+  'use strict';
+
+  var PAGE = { w: 794, h: 1123 }; // A4 @96dpi
+
+  var PAPERS = {
+    ruled:       { ar: 'كشكول مسطر',      en: 'Lined notebook', style: 'ruled',  bg: '#fffdf7', line: '#bcd3e8', margin: '#e9a9a9', lineH: 34 },
+    ruledNarrow: { ar: 'مسطر ضيق',         en: 'Narrow ruled',   style: 'ruled',  bg: '#fffdf7', line: '#c6d8ea', margin: '#e9a9a9', lineH: 28 },
+    grid:        { ar: 'ورق مربعات',       en: 'Grid',           style: 'grid',   bg: '#fffdf7', line: '#c8dced', margin: '#e9a9a9', lineH: 30, cell: 30 },
+    dotted:      { ar: 'ورق نقطي',         en: 'Dotted',         style: 'dotted', bg: '#fffdf7', line: '#b9c6d2', margin: '#e9a9a9', lineH: 30, cell: 30 },
+    blank:       { ar: 'سادة أبيض',        en: 'Plain white',    style: 'blank',  bg: '#ffffff', line: '#dde3e8', margin: '#e9a9a9', lineH: 38 },
+    cream:       { ar: 'كريمي مسطر',       en: 'Cream lined',    style: 'ruled',  bg: '#fdf6e6', line: '#d8c9a8', margin: '#dda8a8', lineH: 34 },
+    yellow:      { ar: 'أصفر (نوتة)',      en: 'Legal pad',      style: 'ruled',  bg: '#fffce3', line: '#d8d2a8', margin: '#dda8a8', lineH: 32 },
+    ivory:       { ar: 'عاجي سادة',        en: 'Ivory plain',    style: 'blank',  bg: '#fbf7ee', line: '#e3ddd0', margin: '#dda8a8', lineH: 38 }
+  };
+
+  var PENS = {
+    blue:    { ar: 'أزرق',        en: 'Blue',      rgb: [26, 74, 158] },
+    navy:    { ar: 'أزرق غامق',   en: 'Navy',      rgb: [21, 45, 94] },
+    black:   { ar: 'أسود',        en: 'Black',     rgb: [28, 28, 32] },
+    pencil:  { ar: 'رصاص',        en: 'Pencil',    rgb: [78, 82, 88] },
+    green:   { ar: 'أخضر',        en: 'Green',     rgb: [22, 84, 62] },
+    red:     { ar: 'أحمر',        en: 'Red',       rgb: [150, 40, 40] }
+  };
+
+  var AR_FONTS = [
+    { id: 'Aref Ruqaa Ink',      ar: 'رقعة بالحبر',      en: 'Ruqaa Ink',        weight: 400 },
+    { id: 'Aref Ruqaa',          ar: 'رقعة نظيفة',       en: 'Ruqaa',            weight: 400 },
+    { id: 'Gulzar',              ar: 'نستعليق جُلزار',    en: 'Gulzar (nastaliq)',weight: 400 },
+    { id: 'Mirza',               ar: 'نستعليق مِرزا',     en: 'Mirza (nastaliq)', weight: 400 },
+    { id: 'Lemonada',            ar: 'ليموندا (مستدير)',  en: 'Lemonada',         weight: 400 },
+    { id: 'Playpen Sans Arabic', ar: 'بلايبن (بسيط)',     en: 'Playpen (clean)',  weight: 400 },
+    { id: 'Amiri',               ar: 'نسخ أميري',         en: 'Amiri (naskh)',    weight: 400 }
+  ];
+
+  var EN_FONTS = [
+    { id: 'Caveat',       ar: 'كافيات',      en: 'Caveat',       weight: 400 },
+    { id: 'Patrick Hand', ar: 'باتريك هاند', en: 'Patrick Hand', weight: 400 },
+    { id: 'Kalam',        ar: 'كلام',        en: 'Kalam',        weight: 400 },
+    { id: 'Indie Flower', ar: 'إندي فلاور',  en: 'Indie Flower', weight: 400 }
+  ];
+
+  var NONJOIN = 'اأإآدذرزوؤةىئء';
+  var MARK = /[\u064B-\u0652\u0670\u06D6-\u06ED\u0653-\u0655]/;
+
+  var measureCanvas = document.createElement('canvas');
+  var mctx = measureCanvas.getContext('2d');
+
+  function isArabic(ch) { return /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/.test(ch); }
+  function hasArabic(s) { return /[\u0600-\u06FF]/.test(s); }
+
+  function splitSegments(word) {
+    var segs = [], start = 0;
+    for (var i = 0; i < word.length; i++) {
+      var ch = word.charAt(i);
+      if (MARK.test(ch)) continue;
+      if (NONJOIN.indexOf(ch) !== -1) {
+        var j = i + 1;
+        while (j < word.length && MARK.test(word.charAt(j))) j++;
+        if (j < word.length) { segs.push(word.slice(start, j)); start = j; i = j - 1; }
+      }
+    }
+    if (start < word.length) segs.push(word.slice(start));
+    return segs.length ? segs : [word];
+  }
+
+  function fontStr(size, family, weight) { return (weight || 400) + ' ' + size + 'px "' + family + '"'; }
+
+  /* deterministic pseudo-random so a page always looks the same */
+  function rng(seed) {
+    var s = seed >>> 0;
+    return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  }
+
+  function pickFont(word, state) {
+    return hasArabic(word) ? state.arFont : state.enFont;
+  }
+
+  function measure(word, size, state) {
+    var f = pickFont(word, state);
+    mctx.font = fontStr(size, f.id, f.weight);
+    var segs = hasArabic(word) ? splitSegments(word) : [word];
+    var w = 0;
+    for (var i = 0; i < segs.length; i++) w += mctx.measureText(segs[i]).width;
+    return w;
+  }
+
+  function textDirection(text) {
+    for (var i = 0; i < text.length; i++) {
+      var ch = text.charAt(i);
+      if (isArabic(ch)) return 'rtl';
+      if (/[A-Za-z]/.test(ch)) return 'ltr';
+    }
+    return 'rtl';
+  }
+
+  function geometry(state) {
+    var paper = PAPERS[state.paper];
+    var size = state.fontSize;
+    var lineH = Math.max(paper.lineH, Math.round(size * 1.42));
+    var marginX = 62;
+    var left = 56;
+    var right = PAGE.w - marginX - 16;
+    var firstBaseline = 120;
+    var bottom = PAGE.h - 84;
+    return { paper: paper, size: size, lineH: lineH, left: left, right: right, top: firstBaseline, bottom: bottom };
+  }
+
+  function layoutLines(text, state) {
+    var g = geometry(state);
+    var maxW = g.right - g.left;
+    var lines = [];
+    var paragraphs = String(text || '').replace(/\r/g, '').split(/\n/);
+    for (var p = 0; p < paragraphs.length; p++) {
+      var para = paragraphs[p].trim();
+      if (!para) { lines.push({ empty: true }); continue; }
+      var dir = textDirection(para);
+      var words = para.split(/\s+/);
+      var cur = [], curW = 0, spaceW = g.size * 0.34;
+      for (var i = 0; i < words.length; i++) {
+        var w = measure(words[i], g.size, state);
+        var add = cur.length ? spaceW + w : w;
+        if (curW + add > maxW && cur.length) {
+          lines.push({ words: cur, dir: dir, width: curW });
+          cur = [words[i]]; curW = w;
+        } else { cur.push(words[i]); curW += add; }
+      }
+      if (cur.length) lines.push({ words: cur, dir: dir, width: curW });
+    }
+    return lines;
+  }
+
+  function paginate(lines, state) {
+    var g = geometry(state);
+    var perPage = Math.max(1, Math.floor((g.bottom - g.top) / g.lineH) + 1);
+    var pages = [], cur = [], used = 0;
+    for (var i = 0; i < lines.length; i++) {
+      if (used + 1 > perPage) { pages.push(cur); cur = []; used = 0; }
+      cur.push(lines[i]); used++;
+    }
+    if (cur.length || !pages.length) pages.push(cur);
+    return pages;
+  }
+
+  function drawPaper(ctx, state) {
+    var g = geometry(state), paper = g.paper;
+    ctx.fillStyle = paper.bg;
+    ctx.fillRect(0, 0, PAGE.w, PAGE.h);
+
+    if (paper.style === 'ruled' || paper.style === 'grid' || paper.style === 'dotted') {
+      ctx.save();
+      ctx.strokeStyle = paper.line;
+      ctx.lineWidth = 1;
+      if (paper.style === 'ruled') {
+        for (var y = g.top + 6; y < PAGE.h - 40; y += g.lineH) {
+          ctx.beginPath(); ctx.moveTo(44, y + .5); ctx.lineTo(PAGE.w - 44, y + .5); ctx.stroke();
+        }
+      } else if (paper.style === 'grid') {
+        var c = paper.cell || 30;
+        ctx.globalAlpha = .75;
+        for (var x = 44; x < PAGE.w - 40; x += c) { ctx.beginPath(); ctx.moveTo(x + .5, 50); ctx.lineTo(x + .5, PAGE.h - 50); ctx.stroke(); }
+        for (var yy = 50; yy < PAGE.h - 50; yy += c) { ctx.beginPath(); ctx.moveTo(44, yy + .5); ctx.lineTo(PAGE.w - 44, yy + .5); ctx.stroke(); }
+      } else {
+        ctx.fillStyle = paper.line;
+        var cc = paper.cell || 30;
+        for (var gx = 50; gx < PAGE.w - 44; gx += cc) for (var gy = 56; gy < PAGE.h - 50; gy += cc) {
+          ctx.beginPath(); ctx.arc(gx, gy, 1.15, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+
+    // margin line (right side for Arabic notebooks)
+    if (paper.style !== 'blank') {
+      ctx.save();
+      ctx.strokeStyle = paper.margin;
+      ctx.globalAlpha = .85;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(PAGE.w - 62, 52); ctx.lineTo(PAGE.w - 62, PAGE.h - 46); ctx.stroke();
+      ctx.restore();
+    }
+
+    // punch holes on the right edge
+    if (paper.style === 'ruled' || paper.style === 'grid' || paper.style === 'dotted') {
+      ctx.save();
+      for (var k = 0; k < 3; k++) {
+        var hy = PAGE.h * (0.22 + k * 0.28);
+        var grad = ctx.createRadialGradient(PAGE.w - 22, hy, 1, PAGE.w - 22, hy, 9);
+        grad.addColorStop(0, 'rgba(140,132,120,.55)');
+        grad.addColorStop(1, 'rgba(140,132,120,0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath(); ctx.arc(PAGE.w - 22, hy, 9, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawLine(ctx, line, y, state, g, rand, dir) {
+    if (line.empty) return;
+    var size = g.size;
+    var pen = PENS[state.pen] || PENS.blue;
+    var spaceW = size * 0.34;
+    var cursor = dir === 'rtl' ? g.right : g.left;
+    var lineDy = (rand() - .5) * 1.6;
+    var lineTilt = (rand() - .5) * 0.006;
+
+    ctx.save();
+    ctx.translate(0, y + lineDy);
+    ctx.rotate(lineTilt);
+    ctx.textBaseline = 'alphabetic';
+
+    for (var i = 0; i < line.words.length; i++) {
+      var word = line.words[i];
+      var f = pickFont(word, state);
+      ctx.font = fontStr(size, f.id, f.weight);
+      var segs = hasArabic(word) ? splitSegments(word) : [word];
+      var wordW = 0;
+      for (var s = 0; s < segs.length; s++) wordW += ctx.measureText(segs[s]).width;
+
+      var segCursor = dir === 'rtl' ? cursor : cursor;
+      for (var k = 0; k < segs.length; k++) {
+        var seg = segs[k];
+        var segW = ctx.measureText(seg).width;
+        var alpha = 0.84 + rand() * 0.16;
+        var jx = (rand() - .5) * 0.9;
+        var jy = (rand() - .5) * 1.5;
+        var rot = (rand() - .5) * 0.022;
+        var sy = 0.97 + rand() * 0.06;
+        ctx.save();
+        if (dir === 'rtl') { ctx.translate(segCursor + jx, jy); ctx.textAlign = 'right'; }
+        else { ctx.translate(segCursor + jx, jy); ctx.textAlign = 'left'; }
+        ctx.rotate(rot);
+        ctx.scale(1, sy);
+        ctx.fillStyle = 'rgba(' + pen.rgb[0] + ',' + pen.rgb[1] + ',' + pen.rgb[2] + ',' + alpha.toFixed(3) + ')';
+        ctx.fillText(seg, 0, 0);
+        ctx.restore();
+        segCursor += (dir === 'rtl' ? -(segW + 0.15) : (segW + 0.15));
+      }
+      cursor += (dir === 'rtl' ? -(wordW + spaceW) : (wordW + spaceW));
+    }
+    ctx.restore();
+  }
+
+  function drawCover(ctx, state) {
+    var g = geometry(state), size = g.size;
+    var pen = PENS[state.pen] || PENS.blue;
+    var rand = rng(7);
+    var c = state.cover || {};
+    var lines = [];
+    if (c.heading) lines.push({ text: c.heading, size: size * 1.55, gap: size * 2.6 });
+    if (c.subject) lines.push({ text: 'المادة: ' + c.subject, size: size * 1.15, gap: size * 2.2 });
+    if (c.name) lines.push({ text: 'الاسم: ' + c.name, size: size * 1.15, gap: size * 1.9 });
+    if (c.id) lines.push({ text: 'الرقم الجامعي: ' + c.id, size: size * 1.15, gap: size * 1.9 });
+    if (c.doctor) lines.push({ text: 'د. ' + c.doctor, size: size * 1.15, gap: size * 1.9 });
+    if (!lines.length) return;
+
+    var y = PAGE.h * 0.26;
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    for (var i = 0; i < lines.length; i++) {
+      var ln = lines[i];
+      var f = pickFont(ln.text, state);
+      ctx.font = fontStr(Math.round(ln.size), f.id, f.weight);
+      var words = ln.text.split(/\s+/);
+      var total = 0;
+      for (var w = 0; w < words.length; w++) total += ctx.measureText(words[w]).width + ln.size * 0.3;
+      var cx = PAGE.w / 2 + total / 2;
+      for (var j = 0; j < words.length; j++) {
+        var ww = ctx.measureText(words[j]).width;
+        ctx.save();
+        ctx.translate(cx + (rand() - .5), y + (rand() - .5) * 2);
+        ctx.rotate((rand() - .5) * 0.012);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = 'rgba(' + pen.rgb[0] + ',' + pen.rgb[1] + ',' + pen.rgb[2] + ',' + (0.86 + rand() * 0.14).toFixed(3) + ')';
+        ctx.fillText(words[j], 0, 0);
+        ctx.restore();
+        cx -= (ww + ln.size * 0.3);
+      }
+      y += ln.gap;
+    }
+    ctx.restore();
+  }
+
+  var Khatti = {
+    PAGE: PAGE, PAPERS: PAPERS, PENS: PENS, AR_FONTS: AR_FONTS, EN_FONTS: EN_FONTS,
+    geometry: geometry,
+    build: function (state) {
+      var lines = layoutLines(state.text, state);
+      var pages = paginate(lines, state);
+      var out = [];
+      if (state.coverOn) out.push({ cover: true, lines: [] });
+      for (var i = 0; i < pages.length; i++) out.push({ cover: false, lines: pages[i] });
+      return out;
+    },
+    draw: function (ctx, state, page) {
+      drawPaper(ctx, state);
+      var g = geometry(state);
+
+      var layer = document.createElement('canvas');
+      layer.width = ctx.canvas.width;
+      layer.height = ctx.canvas.height;
+      var lctx = layer.getContext('2d');
+      var t = ctx.getTransform ? ctx.getTransform() : { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+      lctx.setTransform(t.a, t.b, t.c, t.d, t.e, t.f);
+
+      if (page.cover) {
+        drawCover(lctx, state);
+      } else {
+        var rand = rng(1234 + (page.index || 0) * 977);
+        var y = g.top;
+        for (var i = 0; i < page.lines.length; i++) {
+          var line = page.lines[i];
+          drawLine(lctx, line, y, state, g, rand, line.dir || 'rtl');
+          y += g.lineH;
+        }
+      }
+
+      // recolour the ink to the chosen pen while keeping the texture's alpha
+      var pen = PENS[state.pen] || PENS.blue;
+      lctx.setTransform(1, 0, 0, 1, 0, 0);
+      lctx.globalCompositeOperation = 'source-in';
+      lctx.fillStyle = 'rgb(' + pen.rgb[0] + ',' + pen.rgb[1] + ',' + pen.rgb[2] + ')';
+      lctx.fillRect(0, 0, layer.width, layer.height);
+
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(layer, 0, 0);
+      ctx.restore();
+    },
+    splitSegments: splitSegments
+  };
+
+  global.Khatti = Khatti;
+})(window);
