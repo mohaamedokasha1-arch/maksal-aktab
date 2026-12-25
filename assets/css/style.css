@@ -41,6 +41,12 @@ html[dir="ltr"] body{font-family:var(--font-ui)}
 /* layout */
 .layout{display:grid;grid-template-columns:380px minmax(0,1fr);gap:22px;padding:22px 0 40px;align-items:start}
 .panel{display:flex;flex-direction:column;gap:14px;position:sticky;top:86px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:5px;box-shadow:var(--shadow)}
+.step{border:0;background:transparent;color:var(--ink-soft);font:inherit;font-size:12.5px;font-weight:600;padding:9px 4px;border-radius:9px;cursor:pointer;line-height:1.2}
+.step:hover{background:var(--bg-soft)}
+.step.is-on{background:var(--accent);color:#fff;font-weight:700}
+.dl-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.dl-grid .btn{justify-content:center}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
 .card h2{font-size:14px;font-weight:700;margin:0 0 12px;color:var(--ink)}
 .card-head{display:flex;align-items:center;justify-content:space-between}
@@ -139,8 +145,8 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 /* responsive */
 @media (max-width:960px){
   .layout{grid-template-columns:1fr;gap:16px;padding-top:16px}
-  .panel{position:static;order:2}
-  .preview{order:1}
+  .panel{position:static;order:1}
+  .preview{order:2}
   .stage{padding:10px}
 }
 @media (max-width:520px){
@@ -148,9 +154,10 @@ input[type=range]{width:100%;accent-color:var(--accent)}
   .card{padding:14px}
   .grid2{grid-template-columns:1fr 1fr}
   .chips{grid-template-columns:repeat(3,1fr)}
-  .preview-bar{position:sticky;bottom:0;background:rgba(244,241,234,.94);backdrop-filter:blur(8px);padding:8px 0;margin:0 -2px;z-index:15}
-  .downloads .btn{flex:1}
-  .downloads{flex:1}
+  .preview-bar{position:sticky;bottom:0;background:rgba(244,241,234,.94);backdrop-filter:blur(8px);padding:8px 0;margin:0 -2px;z-index:15;flex-wrap:wrap;gap:6px;justify-content:center}
+  .downloads{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%}
+  body.step3 .preview-bar .downloads{display:none}
+  .downloads .btn{justify-content:center}
   .brand-text small{display:none}
 }
 
