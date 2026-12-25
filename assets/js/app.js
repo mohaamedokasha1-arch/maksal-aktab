@@ -21,8 +21,21 @@
     }
     return id;
   }
+  var tracked = {};
+  function track(ev) {
+    try {
+      if (tracked[ev]) return;
+      tracked[ev] = 1;
+      var payload = JSON.stringify({ event: ev, device: deviceId() });
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon('/api/stats', new Blob([payload], { type: 'application/json' }));
+      } else {
+        fetch('/api/stats', { method: 'POST', headers: { 'content-type': 'application/json' }, body: payload, keepalive: true }).catch(function () {});
+      }
+    } catch (e) {}
+  }
   var state = {
-    lang: 'ar', text: '', arFont: 'Playpen Sans Arabic', enFont: 'Caveat',
+    lang: 'ar', text: '', arFont: 'Playpen Sans Arabic', enFont: 'Mynerve',
     fontSize: 21, paper: 'ruled', pen: 'blue', penType: 'ballpoint', headPen: 'red', tilt: 0.35, spacing: 1, jitter: 60,
     headerOn: false, headerName: '', headerDate: '', corrections: false,
     coverOn: false, cover: { name: '', id: '', subject: '', doctor: '', heading: '' },
@@ -313,6 +326,7 @@
     page.index = state.page;
     Khatti.draw(ctx, st, page);
     updatePager();
+    if ((st.text || '').trim().length > 0) track('generate');
   }
 
   function updatePager() {
@@ -676,6 +690,7 @@
   }
 
   async function boot() {
+    track('visit');
     load();
     if (!Khatti.AR_FONTS.some(function (f) { return f.id === state.arFont; })) state.arFont = Khatti.AR_FONTS[0].id;
     if (!Khatti.EN_FONTS.some(function (f) { return f.id === state.enFont; })) state.enFont = Khatti.EN_FONTS[0].id;
