@@ -22,11 +22,12 @@ export async function onRequestPost(context) {
   if (!env.AI) return json({ ok: false, reason: 'ai_not_configured' }, 503);
 
   const models = [
-    '@cf/meta/llama-3.1-8b-instruct',
-    '@cf/meta/llama-3-8b-instruct'
+    '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
+    '@cf/qwen/qwen3.8-27b',
+    '@cf/mistralai/mistral-small-3.1-24b-instruct'
   ];
 
-  let lastErr = '';
+  const errs = [];
   for (const model of models) {
     try {
       const res = await env.AI.run(model, {
@@ -39,13 +40,13 @@ export async function onRequestPost(context) {
       });
       const answer = String((res && (res.response || res.result || '')) || '').trim();
       if (answer.length > 10) return json({ ok: true, answer: answer, model: model });
-      lastErr = 'empty';
+      errs.push(model + ': empty');
     } catch (e) {
-      lastErr = String((e && e.message) || e).slice(0, 160);
+      errs.push(model + ': ' + String((e && e.message) || e).slice(0, 120));
     }
   }
 
-  return json({ ok: false, reason: 'ai_failed', detail: lastErr }, 502);
+  return json({ ok: false, reason: 'ai_failed', detail: errs.join(' | ') }, 502);
 }
 
 export async function onRequestGet() {
