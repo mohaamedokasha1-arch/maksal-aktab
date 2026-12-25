@@ -54,7 +54,7 @@
       watchWrite: 'شوفها وهي بتتكتب', jitterLabel: 'اهتزاز الخط',
       copyPrompt: 'انسخ برومبت الحل لـAI', copied: 'البرومبت اتنسخ — الصقه في أي AI وارجع بالناتج هنا.', nothingToCopy: 'اكتب أو الصق النص الأول.',
       step1: '١. الكتابة والملفات', step2: '٢. الخط والورق', step3: '٣. التحميل', step4: '٤. حل الأسايمنت',
-      ocrTitle: 'حل الأسايمنت', ocrHint: 'ارفع صورة الأسايمنت (أو PDF)، والأداة تقرا النص وتحطه في خانة الكتابة.', ocrBtn: 'اقرا النص', solveBtn: 'اطلع الحل', useSolveBtn: 'استخدم الحل ده',
+      ocrTitle: 'حل الأسايمنت', ocrHint: 'ارفع صورة الأسايمنت (أو PDF)، والأداة تقرا النص وتحطه في خانة الكتابة.', ocrBtn: 'اقرا النص', ocrPick: 'اختار صورة', ocrNoFile: 'مفيش ملف مختار', solveBtn: 'اطلع الحل', useSolveBtn: 'استخدم الحل ده',
       downloadTitle: 'التحميل', downloadHint: 'الملفات بتتنزّل بدقة 300 DPI، من غير علامة مائية.',
       downloadHint2: 'لو الصفحات أكتر من اتنين، التحميل بيطلب كود تفعيل من قسم الأسعار.',
       fontSize: 'حجم الكتابة', paper: 'نوع الورق', pen: 'لون القلم',
@@ -97,7 +97,7 @@
       watchWrite: 'Watch it being written', jitterLabel: 'Handwriting wobble',
       copyPrompt: 'Copy AI prompt', copied: 'Prompt copied — paste it in any AI, then bring the answer back here.', nothingToCopy: 'Add some text first.',
       step1: '1. Text & files', step2: '2. Font & paper', step3: '3. Download', step4: '4. Solve assignment',
-      ocrTitle: 'Solve assignment', ocrHint: 'Upload a photo of the assignment (or a PDF) and we put the text into the writing box.', ocrBtn: 'Read the text', solveBtn: 'Get the answer', useSolveBtn: 'Use this answer',
+      ocrTitle: 'Solve assignment', ocrHint: 'Upload a photo of the assignment (or a PDF) and we put the text into the writing box.', ocrBtn: 'Read the text', ocrPick: 'Choose a file', ocrNoFile: 'No file chosen', solveBtn: 'Get the answer', useSolveBtn: 'Use this answer',
       downloadTitle: 'Download', downloadHint: 'Files export at 300 DPI, no watermark.',
       downloadHint2: 'More than 2 pages needs an activation code from the pricing section.',
       fontSize: 'Writing size', paper: 'Paper', pen: 'Pen colour',
@@ -833,6 +833,14 @@
     }
   }
   document.addEventListener('DOMContentLoaded', function () {
+    var pick = $('#ocrPick'), fileEl = $('#ocrFile'), nameEl = $('#ocrFileName');
+    if (pick && fileEl) {
+      pick.addEventListener('click', function () { fileEl.click(); });
+      fileEl.addEventListener('change', function () {
+        var f = fileEl.files && fileEl.files[0];
+        if (nameEl) nameEl.textContent = f ? f.name : (state.lang === 'en' ? 'No file chosen' : 'مفيش ملف مختار');
+      });
+    }
     var b = $('#solveBtn');
     if (b) b.addEventListener('click', runSolve);
     var u = $('#useSolveBtn');
