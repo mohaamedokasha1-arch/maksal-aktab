@@ -158,3 +158,8 @@
 .copy-num:hover{border-color:#b3aa99;color:#2A2F36}
 .code-block{margin-top:16px;padding-top:14px;border-top:1px dashed #DCD5C6}
 .code-title{font-size:15px;font-weight:800;margin:0 0 2px}
+
+/* ---------- حد الصفحات اليومي ---------- */
+.limit-sub{margin:0 0 12px;font-size:13px;line-height:1.9;color:#5A5245}
+.day-meter{margin-top:10px}
+.day-meter .meter{margin-top:6px}
