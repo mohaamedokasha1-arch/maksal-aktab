@@ -49,6 +49,7 @@
       extracted: 'تم استخراج {n} حرف من الملف.', badFile: 'الملف مش مدعوم. جرّب PDF أو DOCX أو TXT.',
       pdfFail: 'مش قادر أقرأ الـPDF ده (ممكن يكون صورة مسكانر). جرّب تنسخ النص وتلصقه.',
       chars: '{n} حرف', page: '{a} / {b}', pngDone: 'الصورة نزلت.', pdfDone: 'الـPDF نزل.',
+      shareWa: 'واتساب', shareFallback: 'نزّلنا الصورة — ارفقها في واتساب من المعرض.',
       penType: 'نوع القلم', fontUpload: 'ارفع خط من جهازك', fontLoaded: 'الخط اتحمّل: {n}', fontBad: 'الملف مش خط صالح.',
       tilt: 'ميل الكتابة', spacing: 'المسافة بين السطور', headPen: 'لون العناوين',
       headerOn: 'اسم وتاريخ ورقم صفحة فوق الورقة', headerName: 'الاسم', headerDate: 'التاريخ',
@@ -84,6 +85,7 @@
       extracted: 'Extracted {n} characters from the file.', badFile: 'Unsupported file. Try PDF, DOCX or TXT.',
       pdfFail: 'Could not read that PDF (it may be a scan). Copy the text and paste it instead.',
       chars: '{n} chars', page: '{a} / {b}', pngDone: 'Image downloaded.', pdfDone: 'PDF downloaded.',
+      shareWa: 'WhatsApp', shareFallback: 'Image downloaded — attach it in WhatsApp from your gallery.',
       penType: 'Pen type', fontUpload: 'Upload your own font', fontLoaded: 'Font loaded: {n}', fontBad: 'That file is not a valid font.',
       tilt: 'Writing tilt', spacing: 'Line spacing', headPen: 'Heading colour',
       headerOn: 'Name, date and page number at the top', headerName: 'Name', headerDate: 'Date',
@@ -379,6 +381,25 @@
     } finally { busy(false); }
   }
 
+  async function shareWhatsapp() {
+    if (!state.text.trim()) { setStatus(t('empty'), true); return; }
+    if (!activated() && state.page >= FREE_PAGES) { setStatus(t('freeLimit'), true); location.hash = 'pricing'; return; }
+    busy(true);
+    try {
+      var c = exportCanvas(state.page);
+      var blob = await new Promise(function (res) { c.toBlob(res, 'image/png'); });
+      var file = null;
+      try { file = new File([blob], 'maksal-aktab.png', { type: 'image/png' }); } catch (e) {}
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], text: state.lang === 'ar' ? 'ورقة مكتوبة بإيد' : 'A handwritten page' });
+      } else {
+        download(blob, 'maksal-aktab.png');
+        setStatus(t('shareFallback'));
+      }
+    } catch (e) {
+    } finally { busy(false); }
+  }
+
   async function exportPdf() {
     if (!state.text.trim()) { setStatus(t('empty'), true); return; }
     busy(true);
@@ -476,6 +497,7 @@
     $('#nextPage').addEventListener('click', function () { if (state.page < pages.length - 1) { state.page++; renderPreview(); } });
 
     $('#pngBtn').addEventListener('click', exportPng);
+    $('#waBtn').addEventListener('click', shareWhatsapp);
     $('#pdfBtn').addEventListener('click', exportPdf);
 
     $('#coverToggle').addEventListener('click', function () {
