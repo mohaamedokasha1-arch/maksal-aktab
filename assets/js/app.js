@@ -82,7 +82,7 @@
     var el = $('#fileStatus');
     if (!el) return;
     el.className = 'hint';
-    el.innerHTML = '<div class="limit-box"><p class="limit-title">وصلت حد النهاردة ' + num(dayLimit || 80) + ' صفحة</p>' +
+    el.innerHTML = '<div class="limit-box"><p class="limit-title">وصلت حد النهاردة ' + (dayLimit || 80) + ' صفحة</p>' +
       '<p class="limit-sub">جرّب تاني بكرة — الحد بيتصفّر الساعة ١٢ بالليل.</p>' +
       '<div class="limit-actions"><a class="btn-acc" href="/account">صفحة حسابي</a></div></div>';
   }
