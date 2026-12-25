@@ -1,8 +1,9 @@
-// POST /api/admin — إدارة الأكواد. محتاج هيدر x-admin-token = ADMIN_TOKEN
-// actions: create | list | revoke
+// POST /api/admin — إدارة الأكواد والمستخدمين والإعدادات والإشعارات
+// محتاج هيدر x-admin-token = ADMIN_TOKEN (أو config:admin_token في KV)
+// actions: create | list | revoke | users | config | saveconfig | notify
 
-const PLANS = { week: 7, month: 30, term: 120 };
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const PLAN_DAYS = { week: 7, month: 30, three: 90, term: 120 };
 
 function json(body, status) {
   return new Response(JSON.stringify(body), {
@@ -16,7 +17,15 @@ function randCode() {
   const bytes = new Uint8Array(8);
   crypto.getRandomValues(bytes);
   for (let i = 0; i < 8; i++) s += ALPHABET[bytes[i] % ALPHABET.length];
-  return 'KH-' + s.slice(0, 4) + '-' + s.slice(4);
+  return 'MK-' + s.slice(0, 4) + '-' + s.slice(4);
+}
+
+function randHex(n) {
+  const b = new Uint8Array(n);
+  crypto.getRandomValues(b);
+  let s = '';
+  for (let i = 0; i < n; i++) s += b[i].toString(16).padStart(2, '0');
+  return s;
 }
 
 export async function onRequestPost(context) {
@@ -33,27 +42,31 @@ export async function onRequestPost(context) {
   const action = String(body.action || '');
 
   if (action === 'create') {
-    const plan = PLANS[body.plan] ? body.plan : 'month';
-    const days = PLANS[plan];
-    const code = randCode();
+    const plan = PLAN_DAYS[body.plan] ? body.plan : 'month';
+    const days = Number(body.days || PLAN_DAYS[plan]);
+    const count = Math.min(Math.max(1, Number(body.count || 1)), 50);
+    const codes = [];
     const now = new Date();
-    const rec = {
-      plan,
-      days,
-      created: now.toISOString(),
-      expires: new Date(now.getTime() + days * 86400000).toISOString(),
-      devices: [],
-      maxDevices: 2,
-      note: String(body.note || '').slice(0, 120),
-      sold: true,
-      revoked: false
-    };
-    await kv.put('code:' + code, JSON.stringify(rec));
-    return json({ ok: true, code, record: rec });
+    for (let i = 0; i < count; i++) {
+      const code = randCode();
+      const rec = {
+        plan,
+        days,
+        created: now.toISOString(),
+        expires: new Date(now.getTime() + 365 * 86400000).toISOString(),
+        note: String(body.note || '').slice(0, 120),
+        sold: true,
+        revoked: false,
+        usedBy: null
+      };
+      await kv.put('code:' + code, JSON.stringify(rec));
+      codes.push(code);
+    }
+    return json({ ok: true, codes, code: codes[0] });
   }
 
   if (action === 'list') {
-    const listed = await kv.list({ prefix: 'code:', limit: 200 });
+    const listed = await kv.list({ prefix: 'code:', limit: 300 });
     const out = [];
     for (const k of listed.keys) {
       const raw = await kv.get(k.name);
@@ -76,9 +89,82 @@ export async function onRequestPost(context) {
     return json({ ok: true, code });
   }
 
-  return json({ ok: false, reason: 'bad_action' }, 400);
-}
+  if (action === 'users') {
+    const listed = await kv.list({ prefix: 'user:', limit: 1000 });
+    const now = Date.now();
+    const out = [];
+    for (const k of listed.keys) {
+      const raw = await kv.get(k.name);
+      if (!raw) continue;
+      let u;
+      try { u = JSON.parse(raw); } catch (e) { continue; }
+      const active = !!(u.plan && u.plan.expires && Date.parse(u.plan.expires) > now);
+      out.push({
+        email: u.email,
+        name: u.name || '',
+        created: u.created,
+        pagesUsed: Number(u.pagesUsed || 0),
+        active,
+        plan: u.plan ? u.plan.plan : null,
+        expires: u.plan ? u.plan.expires : null,
+        daysLeft: active ? Math.max(1, Math.ceil((Date.parse(u.plan.expires) - now) / 86400000)) : 0
+      });
+    }
+    out.sort((a, b) => String(b.created).localeCompare(String(a.created)));
+    return json({ ok: true, users: out, count: out.length });
+  }
 
-export async function onRequestGet() {
-  return json({ ok: false, reason: 'method' }, 405);
+  if (action === 'config') {
+    let saved = {};
+    try { saved = JSON.parse((await kv.get('config:site')) || '{}'); } catch (e) { saved = {}; }
+    return json({ ok: true, config: saved });
+  }
+
+  if (action === 'saveconfig') {
+    const incoming = body.config;
+    if (!incoming || typeof incoming !== 'object') return json({ ok: false, reason: 'bad_config' }, 400);
+    let saved = {};
+    try { saved = JSON.parse((await kv.get('config:site')) || '{}'); } catch (e) { saved = {}; }
+    const next = Object.assign({}, saved, incoming);
+    await kv.put('config:site', JSON.stringify(next));
+    return json({ ok: true, config: next });
+  }
+
+  if (action === 'notify') {
+    const title = String(body.title || '').trim().slice(0, 80);
+    const text = String(body.body || '').trim().slice(0, 200);
+    const link = String(body.link || '').slice(0, 120);
+    const audience = String(body.audience || 'all');
+    if (!title) return json({ ok: false, reason: 'bad_request' }, 400);
+    const item = { id: randHex(6), title, body: text, link, ts: new Date().toISOString(), read: false };
+
+    if (audience === 'all') {
+      let bc = [];
+      try { bc = JSON.parse((await kv.get('notif:broadcast')) || '[]'); } catch (e) { bc = []; }
+      bc.unshift(item);
+      await kv.put('notif:broadcast', JSON.stringify(bc.slice(0, 20)));
+      return json({ ok: true, sent: 'all' });
+    }
+
+    // audience: expired (خلص اشتراكهم أو لسه مجاني) — إشعار لكل واحد لوحده
+    const listed = await kv.list({ prefix: 'user:', limit: 1000 });
+    const now = Date.now();
+    let sent = 0;
+    for (const k of listed.keys) {
+      const raw = await kv.get(k.name);
+      if (!raw) continue;
+      let u;
+      try { u = JSON.parse(raw); } catch (e) { continue; }
+      const active = !!(u.plan && u.plan.expires && Date.parse(u.plan.expires) > now);
+      if (active) continue;
+      let mine = [];
+      try { mine = JSON.parse((await kv.get('notif:' + u.email)) || '[]'); } catch (e) { mine = []; }
+      mine.unshift(Object.assign({}, item, { id: randHex(6) }));
+      await kv.put('notif:' + u.email, JSON.stringify(mine.slice(0, 40)));
+      sent++;
+    }
+    return json({ ok: true, sent });
+  }
+
+  return json({ ok: false, reason: 'bad_action' }, 400);
 }
