@@ -33,7 +33,14 @@
   };
 
   var AR_FONTS = [
-    { id: 'Playpen Sans Arabic', ar: 'بلايبن (إيد بسيطة)', en: 'Playpen (clean hand)', weight: 400 }
+    { id: 'Playpen Sans Arabic', ar: 'بلايبن (إيد بسيطة)', en: 'Playpen (clean hand)', weight: 400 },
+    { id: 'Aref Ruqaa',      ar: 'رقعة (عارف)',      en: 'Aref Ruqaa',      weight: 400 },
+    { id: 'Aref Ruqaa Ink',  ar: 'رقعة بالحبر',      en: 'Aref Ruqaa Ink',  weight: 400 },
+    { id: 'Ruwudu',          ar: 'روودو',            en: 'Ruwudu',          weight: 400 },
+    { id: 'Katibeh',         ar: 'كاتبة',            en: 'Katibeh',         weight: 400 },
+    { id: 'Marhey',          ar: 'مرحّ',             en: 'Marhey',          weight: 400 },
+    { id: 'Lemonada',        ar: 'ليمونادة',         en: 'Lemonada',        weight: 400 },
+    { id: 'Baloo Bhaijaan 2',ar: 'بالو',             en: 'Baloo Bhaijaan 2',weight: 400 }
   ];
 
   var EN_FONTS = [
