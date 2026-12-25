@@ -38,6 +38,7 @@
       textTitle: 'النص', textPlaceholder: 'الصق النص هنا، أو ارفع ملف PDF أو Word…',
       uploadFile: 'رفع ملف', trySample: 'جرّب مثال', clear: 'مسح', dropHere: 'سيب الملف هنا',
       styleTitle: 'شكل الكتابة', arFont: 'الخط العربي', enFont: 'الخط الإنجليزي',
+      copyPrompt: 'انسخ برومبت الحل لـAI', copied: 'البرومبت اتنسخ — الصقه في أي AI وارجع بالناتج هنا.', nothingToCopy: 'اكتب أو الصق النص الأول.',
       step1: '١. الكتابة والملفات', step2: '٢. الخط والورق', step3: '٣. التحميل',
       downloadTitle: 'التحميل', downloadHint: 'الملفات بتتنزّل بدقة 300 DPI، من غير علامة مائية.',
       downloadHint2: 'لو الصفحات أكتر من اتنين، التحميل بيطلب كود تفعيل من قسم الأسعار.',
@@ -78,6 +79,7 @@
       textTitle: 'Text', textPlaceholder: 'Paste your text here, or upload a PDF or Word file…',
       uploadFile: 'Upload file', trySample: 'Try a sample', clear: 'Clear', dropHere: 'Drop the file here',
       styleTitle: 'Writing style', arFont: 'Arabic font', enFont: 'English font',
+      copyPrompt: 'Copy AI prompt', copied: 'Prompt copied — paste it in any AI, then bring the answer back here.', nothingToCopy: 'Add some text first.',
       step1: '1. Text & files', step2: '2. Font & paper', step3: '3. Download',
       downloadTitle: 'Download', downloadHint: 'Files export at 300 DPI, no watermark.',
       downloadHint2: 'More than 2 pages needs an activation code from the pricing section.',
@@ -550,6 +552,24 @@
     $('#langToggle').addEventListener('click', function () {
       state.lang = state.lang === 'ar' ? 'en' : 'ar';
       applyI18n(); schedule(); save();
+    });
+
+    $('#promptBtn').addEventListener('click', function () {
+      var st = $('#fileStatus');
+      var body = (state.text || '').trim();
+      if (!body) { st.textContent = t('nothingToCopy'); st.className = 'hint err'; return; }
+      var prompt = 'أنت طالب جامعي. المطلوب منك حل/إجابة المحتوى التالي بأسلوب طبيعي ومختصر، بصياغة طالب مش روبوت، ومن غير مقدمات ولا خاتمة. اكتب الناتج كنص جاهز أنسخه زي ما هو:\n\n' + body;
+      function done() { st.textContent = t('copied'); st.className = 'hint ok'; }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(prompt).then(done).catch(function () { fallback(); });
+      } else { fallback(); }
+      function fallback() {
+        var ta = document.createElement('textarea');
+        ta.value = prompt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); done(); } catch (e) { st.textContent = t('nothingToCopy'); st.className = 'hint err'; }
+        document.body.removeChild(ta);
+      }
     });
 
     var symWrap = $('#symbols');
