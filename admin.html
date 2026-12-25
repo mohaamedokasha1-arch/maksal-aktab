@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>خطّي — إدارة الأكواد</title>
+<title>مكسل اكتب — إدارة الأكواد</title>
 <link rel="stylesheet" href="/assets/css/fonts.css">
 <style>
   :root{--bg:#f4f1ea;--card:#fff;--ink:#191b1f;--soft:#5a6069;--line:#e6e0d3;--accent:#14655a}
@@ -55,6 +55,14 @@
       <button id="create" style="flex:0 0 auto">توليد</button>
     </div>
     <div class="out" id="out"></div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="align-items:center">
+      <strong style="font-size:14px">الإحصائيات — آخر ١٤ يوم</strong>
+      <button class="ghost" id="refreshStats" style="flex:0 0 auto">تحديث</button>
+    </div>
+    <div id="stats" style="margin-top:10px">اكتب الكلمة السرية فوق الأول.</div>
   </div>
 
   <div class="card">
@@ -116,7 +124,30 @@ function load() {
   });
 }
 
-if (tokenInput.value) load();
+function loadStats() {
+  var box = $('#stats');
+  if (!tokenInput.value) { box.textContent = 'اكتب الكلمة السرية فوق الأول.'; return; }
+  box.textContent = 'بيحمّل…';
+  fetch('/api/stats?days=14', { headers: { 'x-admin-token': tokenInput.value } })
+    .then(function (r) { return r.json(); })
+    .then(function (r) {
+      if (!r.ok) { box.textContent = 'مش تمام: ' + (r.reason || 'خطأ'); return; }
+      var head = '<div style="margin-bottom:10px;font-size:13px">' +
+        'النهاردة: <strong>' + r.today.visits + '</strong> زيارة — <strong>' + r.today.generates + '</strong> صفحة اتعملت<br>' +
+        'آخر ' + r.window.days + ' يوم: <strong>' + r.window.visits + '</strong> زيارة — <strong>' + r.window.generates + '</strong> صفحة<br>' +
+        'الإجمالي من الأول: <strong>' + r.total.visits + '</strong> زيارة — <strong>' + r.total.generates + '</strong> صفحة' +
+        '</div>';
+      var rows = r.days.slice().reverse().map(function (d) {
+        return '<tr><td class="mono">' + d.date + '</td><td>' + d.visits + '</td><td>' + d.generates + '</td></tr>';
+      }).join('');
+      box.innerHTML = head + '<table><thead><tr><th>اليوم</th><th>زيارات</th><th>صفحات</th></tr></thead><tbody>' + rows + '</tbody></table>';
+    })
+    .catch(function () { box.textContent = 'معرفتش أجيب الإحصائيات.'; });
+}
+
+$('#refreshStats').onclick = loadStats;
+
+if (tokenInput.value) { load(); loadStats(); }
 </script>
 </body>
 </html>
