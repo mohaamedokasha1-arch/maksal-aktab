@@ -226,8 +226,7 @@ function load() {
     $('#list').innerHTML = '<div class="tblwrap"><table><thead><tr><th>الكود</th><th>الخطة</th><th>أيام</th><th>اتعمل</th><th>اتفتح على</th><th>الحالة</th><th>ملاحظة</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>';
     Array.prototype.forEach.call(document.querySelectorAll('[data-del]'), function (b) {
       b.onclick = function () {
-        if (!confirm('حذف الكود ' + b.dataset.del + ' نهائيًا؟')) return;
-        api({ action: 'delcode', code: b.dataset.del }).then(load);
+        armDelete(b, function () { api({ action: 'delcode', code: b.dataset.del }).then(load); });
       };
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-revoke]'), function (b) {
@@ -237,6 +236,14 @@ function load() {
       };
     });
   });
+}
+
+function armDelete(btn, run) {
+  if (btn.dataset.armed === '1') { btn.dataset.armed = ''; run(); return; }
+  btn.dataset.armed = '1';
+  var old = btn.textContent;
+  btn.textContent = 'متأكد؟';
+  setTimeout(function () { if (btn.dataset.armed === '1') { btn.dataset.armed = ''; btn.textContent = old; } }, 4000);
 }
 
 function loadNotifs() {
@@ -264,8 +271,7 @@ function loadNotifs() {
     box.innerHTML = html;
     Array.prototype.forEach.call(document.querySelectorAll('[data-nid]'), function (b) {
       b.onclick = function () {
-        if (!confirm('حذف الإشعار ده؟')) return;
-        api({ action: 'delnotif', email: b.dataset.nemail || '', id: b.dataset.nid }).then(loadNotifs);
+        armDelete(b, function () { api({ action: 'delnotif', email: b.dataset.nemail || '', id: b.dataset.nid }).then(loadNotifs); });
       };
     });
   }).catch(function () { box.textContent = 'معرفتش أجيب الإشعارات.'; });
