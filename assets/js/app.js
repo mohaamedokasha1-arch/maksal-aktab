@@ -36,7 +36,7 @@
   }
   var state = {
     lang: 'ar', text: '', arFont: 'Playpen Sans Arabic', enFont: 'Mynerve',
-    fontSize: 21, paper: 'ruled', pen: 'blue', penType: 'ballpoint', headPen: 'red', tilt: 0.35, spacing: 1, jitter: 75,
+    fontSize: 21, paper: 'ruled', pen: 'blue', penType: 'ballpoint', headPen: 'red', tilt: 0.35, spacing: 1, jitter: 35,
     headerOn: false, headerName: '', headerDate: '', corrections: false,
     coverOn: false, cover: { name: '', id: '', subject: '', doctor: '', heading: '' },
     code: '', activation: null, page: 0
