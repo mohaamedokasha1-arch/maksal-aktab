@@ -2,6 +2,7 @@
 // محتاج هيدر x-admin-token = ADMIN_TOKEN (أو config:admin_token في KV)
 // actions: create | list | revoke | users | config | saveconfig | notify
 
+import { DEFAULTS } from './config.js';
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const PLAN_DAYS = { week: 7, month: 30, three: 90, term: 120 };
 
@@ -117,7 +118,18 @@ export async function onRequestPost(context) {
   if (action === 'config') {
     let saved = {};
     try { saved = JSON.parse((await kv.get('config:site')) || '{}'); } catch (e) { saved = {}; }
-    return json({ ok: true, config: saved });
+    const sp = saved.prices || {};
+    const merged = {
+      freeLimit: Number(saved.freeLimit || DEFAULTS.freeLimit),
+      prices: {
+        month: Object.assign({}, DEFAULTS.prices.month, sp.month || {}),
+        three: Object.assign({}, DEFAULTS.prices.three, sp.three || {}),
+        term: Object.assign({}, DEFAULTS.prices.term, sp.term || {})
+      },
+      banner: Object.assign({}, DEFAULTS.banner, saved.banner || {}),
+      pay: Object.assign({}, DEFAULTS.pay, saved.pay || {})
+    };
+    return json({ ok: true, config: merged });
   }
 
   if (action === 'saveconfig') {
