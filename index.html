@@ -134,10 +134,64 @@
 
 </main>
 
+<section class="pricing" id="pricing">
+  <div class="wrap">
+    <div class="pricing-head">
+      <h2 data-i18n="pricingTitle">الأسعار</h2>
+      <p data-i18n="pricingSub">جرّب مجانًا. تدفع لما تحتاج تكتب أكتر من صفحتين.</p>
+    </div>
+
+    <div class="plans">
+      <article class="plan">
+        <h3 data-i18n="planFree">مجاني</h3>
+        <div class="price"><span>0</span><small data-i18n="egp">جنيه</small></div>
+        <p class="plan-note" data-i18n="planFreeNote">أول صفحتين من أي كلام</p>
+      </article>
+      <article class="plan">
+        <h3 data-i18n="planWeek">أسبوع</h3>
+        <div class="price"><span>70</span><small data-i18n="egp">جنيه</small></div>
+        <p class="plan-note" data-i18n="planWeekNote">صفحات مفتوحة ٧ أيام</p>
+      </article>
+      <article class="plan featured">
+        <span class="badge" data-i18n="planPopular">الأكثر اختيارًا</span>
+        <h3 data-i18n="planMonth">شهر</h3>
+        <div class="price"><span>250</span><small data-i18n="egp">جنيه</small></div>
+        <p class="plan-note" data-i18n="planMonthNote">صفحات مفتوحة ٣٠ يوم</p>
+      </article>
+      <article class="plan">
+        <h3 data-i18n="planTerm">ترم</h3>
+        <div class="price"><span>550</span><small data-i18n="egp">جنيه</small></div>
+        <p class="plan-note" data-i18n="planTermNote">٤ شهور كاملة</p>
+      </article>
+    </div>
+
+    <div class="pay-box">
+      <div class="pay-side">
+        <h3 data-i18n="payTitle">الدفع على إنستاباي</h3>
+        <p class="pay-num" dir="ltr">01225990584</p>
+        <ol class="pay-steps">
+          <li data-i18n="payStep1">حوّل المبلغ على رقم الإنستاباي اللي فوق.</li>
+          <li data-i18n="payStep2">ابعت صورة التحويل على واتساب على نفس الرقم.</li>
+          <li data-i18n="payStep3">يوصلك كود تفعيل، تكتبه هنا وتفتح الصفحات.</li>
+        </ol>
+      </div>
+      <div class="code-side">
+        <h3 data-i18n="codeTitle">عندك كود؟</h3>
+        <p class="plan-note" data-i18n="codeNote">اكتب كود التفعيل اللي وصلك بعد التحويل.</p>
+        <div class="code-row">
+          <input id="codeInput" type="text" dir="ltr" placeholder="KH-XXXX-XXXX" autocomplete="off">
+          <button class="btn primary" id="codeBtn" type="button" data-i18n="activate">تفعيل</button>
+        </div>
+        <p class="hint" id="codeStatus" role="status"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
 <footer class="site-footer">
   <div class="wrap footer-inner">
     <span data-i18n="footerRights">خطّي — أداة عربية مجانية لتحويل النص لخط يد.</span>
-    <a href="#" id="plansLink" class="muted" data-i18n="footerPlans">خطط الاشتراك (قريبًا)</a>
+    <a href="#pricing" id="plansLink" class="muted" data-i18n="footerPlans">الأسعار والدفع</a>
   </div>
 </footer>
 
