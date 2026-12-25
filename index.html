@@ -83,6 +83,30 @@
         <span data-i18n="pen">لون القلم</span>
         <div class="chips pens" id="penList" role="radiogroup"></div>
       </div>
+
+      <label class="field range-field">
+        <span data-i18n="tilt">ميل الكتابة</span>
+        <input type="range" id="tilt" min="0" max="1" step="0.05" value="0.35">
+      </label>
+
+      <label class="field range-field">
+        <span data-i18n="spacing">المسافة بين السطور</span>
+        <input type="range" id="spacing" min="0.9" max="1.6" step="0.05" value="1">
+      </label>
+
+      <label class="field">
+        <span data-i18n="headPen">لون العناوين</span>
+        <select id="headPen"></select>
+      </label>
+
+      <label class="check-row">
+        <input type="checkbox" id="headerOn">
+        <span data-i18n="headerOn">اسم وتاريخ ورقم صفحة فوق الورقة</span>
+      </label>
+      <div class="grid2" id="headerFields" hidden>
+        <label class="field"><span data-i18n="headerName">الاسم</span><input id="headerName" type="text" autocomplete="off"></label>
+        <label class="field"><span data-i18n="headerDate">التاريخ</span><input id="headerDate" type="text" autocomplete="off"></label>
+      </div>
     </div>
 
     <div class="card">
