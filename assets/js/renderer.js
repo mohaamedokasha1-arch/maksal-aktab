@@ -98,11 +98,12 @@
   function geometry(state) {
     var paper = PAPERS[state.paper];
     var size = state.fontSize;
-    var lineH = Math.max(paper.lineH, Math.round(size * 1.42));
+    var spacing = state.spacing || 1;
+    var lineH = Math.round(Math.max(paper.lineH, Math.round(size * 1.42)) * spacing);
     var marginX = 62;
     var left = 56;
     var right = PAGE.w - marginX - 16;
-    var firstBaseline = 120;
+    var firstBaseline = (state.headerOn ? 150 : 120);
     var bottom = PAGE.h - 84;
     return { paper: paper, size: size, lineH: lineH, left: left, right: right, top: firstBaseline, bottom: bottom };
   }
@@ -116,17 +117,19 @@
       var para = paragraphs[p].trim();
       if (!para) { lines.push({ empty: true }); continue; }
       var dir = textDirection(para);
+      var heading = /^#\s?/.test(para);
+      if (heading) para = para.replace(/^#\s?/, '');
       var words = para.split(/\s+/);
       var cur = [], curW = 0, spaceW = g.size * 0.34;
       for (var i = 0; i < words.length; i++) {
         var w = measure(words[i], g.size, state);
         var add = cur.length ? spaceW + w : w;
         if (curW + add > maxW && cur.length) {
-          lines.push({ words: cur, dir: dir, width: curW });
+          lines.push({ words: cur, dir: dir, width: curW, heading: heading });
           cur = [words[i]]; curW = w;
         } else { cur.push(words[i]); curW += add; }
       }
-      if (cur.length) lines.push({ words: cur, dir: dir, width: curW });
+      if (cur.length) lines.push({ words: cur, dir: dir, width: curW, heading: heading });
     }
     return lines;
   }
@@ -196,17 +199,20 @@
     }
   }
 
-  function drawLine(ctx, line, y, state, g, rand, dir) {
+  function drawLine(ctx, line, y, state, g, rand, dir, opts) {
+    opts = opts || {};
     if (line.empty) return;
     var size = g.size;
     var pen = PENS[state.pen] || PENS.blue;
     var spaceW = size * 0.34;
     var cursor = dir === 'rtl' ? g.right : g.left;
-    var lineDy = (rand() - .5) * 1.6;
-    var lineTilt = (rand() - .5) * 0.006;
+    var fatigue = opts.fatigue || 0;
+    var tiltAmt = (state.tilt == null ? 0.35 : state.tilt);
+    var lineDy = (rand() - .5) * (1.2 + tiltAmt * 2.2) + fatigue * tiltAmt * 3.2;
+    var lineTilt = (rand() - .5) * (0.004 + tiltAmt * 0.01) + fatigue * tiltAmt * 0.012;
 
     ctx.save();
-    ctx.translate(0, y + lineDy);
+    ctx.translate((rand() - .5) * tiltAmt * 1.4 - fatigue * tiltAmt * 2.2, y + lineDy);
     ctx.rotate(lineTilt);
     ctx.textBaseline = 'alphabetic';
 
@@ -238,6 +244,15 @@
         segCursor += (dir === 'rtl' ? -(segW + 0.15) : (segW + 0.15));
       }
       cursor += (dir === 'rtl' ? -(wordW + spaceW) : (wordW + spaceW));
+    }
+    if (opts.underline) {
+      ctx.save();
+      ctx.globalAlpha = 0.85;
+      ctx.lineWidth = Math.max(1, g.size * 0.055);
+      var x1 = dir === 'rtl' ? g.right : g.left;
+      var x2 = dir === 'rtl' ? g.right - (line.width || 0) : g.left + (line.width || 0);
+      ctx.beginPath(); ctx.moveTo(x1, g.size * 0.28); ctx.lineTo(x2, g.size * 0.28); ctx.stroke();
+      ctx.restore();
     }
     ctx.restore();
   }
@@ -297,37 +312,86 @@
     draw: function (ctx, state, page) {
       drawPaper(ctx, state);
       var g = geometry(state);
+      var pen = PENS[state.pen] || PENS.blue;
+      var headPen = PENS[state.headPen] || PENS.red;
 
-      var layer = document.createElement('canvas');
-      layer.width = ctx.canvas.width;
-      layer.height = ctx.canvas.height;
-      var lctx = layer.getContext('2d');
-      var t = ctx.getTransform ? ctx.getTransform() : { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
-      lctx.setTransform(t.a, t.b, t.c, t.d, t.e, t.f);
+      function layer(paint, color) {
+        var c = document.createElement('canvas');
+        c.width = ctx.canvas.width; c.height = ctx.canvas.height;
+        var lc = c.getContext('2d');
+        var t = ctx.getTransform ? ctx.getTransform() : { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+        lc.setTransform(t.a, t.b, t.c, t.d, t.e, t.f);
+        paint(lc);
+        lc.setTransform(1, 0, 0, 1, 0, 0);
+        lc.globalCompositeOperation = 'source-in';
+        lc.fillStyle = 'rgb(' + color[0] + ',' + color[1] + ',' + color[2] + ')';
+        lc.fillRect(0, 0, c.width, c.height);
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.drawImage(c, 0, 0);
+        ctx.restore();
+      }
+
+      var pageNo = (page.index || 0) + 1;
+      var seed = 1234 + (page.index || 0) * 977;
+
+      // whole-page skew: a real sheet is never perfectly straight
+      var pageTilt = ((rng(seed)() - .5) * 0.012) * (state.tilt == null ? 0.35 : state.tilt) * 3;
+
+      function withTilt(c) {
+        c.translate(Khatti.PAGE.w / 2, Khatti.PAGE.h / 2);
+        c.rotate(pageTilt);
+        c.translate(-Khatti.PAGE.w / 2, -Khatti.PAGE.h / 2);
+      }
 
       if (page.cover) {
-        drawCover(lctx, state);
-      } else {
-        var rand = rng(1234 + (page.index || 0) * 977);
+        layer(function (c) { withTilt(c); drawCover(c, state); }, pen.rgb);
+        return;
+      }
+
+      // header: name + date, page number
+      if (state.headerOn) {
+        layer(function (c) {
+          withTilt(c);
+          var rand = rng(seed + 11);
+          var f = state.arFont;
+          c.font = '400 ' + Math.round(g.size * 0.82) + 'px "' + f.id + '"';
+          c.textAlign = 'right';
+          c.fillStyle = 'rgba(0,0,0,.95)';
+          var label = (state.headerName || '') + (state.headerDate ? '   ' + state.headerDate : '');
+          if (label.trim()) c.fillText(label, g.right, 96);
+          c.textAlign = 'center';
+          c.font = '400 ' + Math.round(g.size * 0.78) + 'px "' + f.id + '"';
+          c.fillText(String(pageNo), Khatti.PAGE.w / 2, Khatti.PAGE.h - 46);
+        }, pen.rgb);
+      }
+
+      layer(function (c) {
+        withTilt(c);
+        var rand = rng(seed);
+        var y = g.top;
+        var n = page.lines.length || 1;
+        for (var i = 0; i < page.lines.length; i++) {
+          var line = page.lines[i];
+          var fatigue = i / n;
+          drawLine(c, line, y, state, g, rand, line.dir || 'rtl', { fatigue: fatigue });
+          y += g.lineH;
+        }
+      }, pen.rgb);
+
+      // headings on their own layer so they can carry a second colour
+      layer(function (c) {
+        withTilt(c);
+        var rand = rng(seed + 31);
         var y = g.top;
         for (var i = 0; i < page.lines.length; i++) {
           var line = page.lines[i];
-          drawLine(lctx, line, y, state, g, rand, line.dir || 'rtl');
+          if (line.heading && !line.empty) {
+            drawLine(c, line, y, state, g, rand, line.dir || 'rtl', { underline: true, fatigue: i / (page.lines.length || 1) });
+          }
           y += g.lineH;
         }
-      }
-
-      // recolour the ink to the chosen pen while keeping the texture's alpha
-      var pen = PENS[state.pen] || PENS.blue;
-      lctx.setTransform(1, 0, 0, 1, 0, 0);
-      lctx.globalCompositeOperation = 'source-in';
-      lctx.fillStyle = 'rgb(' + pen.rgb[0] + ',' + pen.rgb[1] + ',' + pen.rgb[2] + ')';
-      lctx.fillRect(0, 0, layer.width, layer.height);
-
-      ctx.save();
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.drawImage(layer, 0, 0);
-      ctx.restore();
+      }, headPen.rgb);
     },
     splitSegments: splitSegments
   };

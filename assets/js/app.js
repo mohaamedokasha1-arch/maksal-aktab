@@ -23,7 +23,8 @@
   }
   var state = {
     lang: 'ar', text: '', arFont: 'Aref Ruqaa Ink', enFont: 'Caveat',
-    fontSize: 21, paper: 'ruled', pen: 'blue',
+    fontSize: 21, paper: 'ruled', pen: 'blue', headPen: 'red', tilt: 0.35, spacing: 1,
+    headerOn: false, headerName: '', headerDate: '',
     coverOn: false, cover: { name: '', id: '', subject: '', doctor: '', heading: '' },
     code: '', activation: null, page: 0
   };
@@ -47,6 +48,8 @@
       extracted: 'تم استخراج {n} حرف من الملف.', badFile: 'الملف مش مدعوم. جرّب PDF أو DOCX أو TXT.',
       pdfFail: 'مش قادر أقرأ الـPDF ده (ممكن يكون صورة مسكانر). جرّب تنسخ النص وتلصقه.',
       chars: '{n} حرف', page: '{a} / {b}', pngDone: 'الصورة نزلت.', pdfDone: 'الـPDF نزل.',
+      tilt: 'ميل الكتابة', spacing: 'المسافة بين السطور', headPen: 'لون العناوين',
+      headerOn: 'اسم وتاريخ ورقم صفحة فوق الورقة', headerName: 'الاسم', headerDate: 'التاريخ',
       pricingTitle: 'الأسعار', pricingSub: 'جرّب مجانًا. تدفع لما تحتاج تكتب أكتر من صفحتين.',
       planFree: 'مجاني', planFreeNote: 'أول صفحتين من أي كلام',
       planWeek: 'أسبوع', planWeekNote: 'صفحات مفتوحة ٧ أيام',
@@ -79,6 +82,8 @@
       extracted: 'Extracted {n} characters from the file.', badFile: 'Unsupported file. Try PDF, DOCX or TXT.',
       pdfFail: 'Could not read that PDF (it may be a scan). Copy the text and paste it instead.',
       chars: '{n} chars', page: '{a} / {b}', pngDone: 'Image downloaded.', pdfDone: 'PDF downloaded.',
+      tilt: 'Writing tilt', spacing: 'Line spacing', headPen: 'Heading colour',
+      headerOn: 'Name, date and page number at the top', headerName: 'Name', headerDate: 'Date',
       pricingTitle: 'Pricing', pricingSub: 'Start free. Pay when you need more than two pages.',
       planFree: 'Free', planFreeNote: 'First two pages of any text',
       planWeek: 'Week', planWeekNote: 'Unlimited pages for 7 days',
@@ -102,10 +107,11 @@
     return s;
   }
 
-  var SAMPLE = 'بسم الله الرحمن الرحيم\n\n' +
+  var SAMPLE = '# بسم الله الرحمن الرحيم\n\n' +
     'الذكاء الاصطناعي بقى جزء من حياتنا اليومية، من الموبايل اللي في إيدك لحد أكبر مصنع في العالم. ' +
     'الفرق بين اللي بيفهم الأداة واللي بيستخدمها بس، إن الأول عارف هي بتغلط إمتى وإزاي يصلّح لها.\n\n' +
-    'في المحاضرة الجاية هنتكلم عن الشبكات العصبية، وهنشوف مثال عملي صغير نقدر نجرّبه على اللابتوب.\n\n' +
+    '# في المحاضرة الجاية\n' +
+    'هنتكلم عن الشبكات العصبية، وهنشوف مثال عملي صغير نقدر نجرّبه على اللابتوب.\n\n' +
     'Assignment 3 — Machine Learning Basics\n' +
     'Write a short summary of supervised learning and give two real examples.';
 
@@ -114,7 +120,9 @@
     try {
       localStorage.setItem('khatti', JSON.stringify({
         lang: state.lang, text: state.text, arFont: state.arFont, enFont: state.enFont,
-        fontSize: state.fontSize, paper: state.paper, pen: state.pen,
+        fontSize: state.fontSize, paper: state.paper, pen: state.pen, headPen: state.headPen,
+        tilt: state.tilt, spacing: state.spacing,
+        headerOn: state.headerOn, headerName: state.headerName, headerDate: state.headerDate,
         coverOn: state.coverOn, cover: state.cover, code: state.code, activation: state.activation
       }));
     } catch (e) {}
@@ -168,6 +176,18 @@
       pl.appendChild(b);
     });
 
+    var hp = $('#headPen');
+    if (hp) {
+      hp.innerHTML = '';
+      Object.keys(Khatti.PENS).forEach(function (key) {
+        var o = document.createElement('option');
+        o.value = key;
+        o.textContent = state.lang === 'ar' ? Khatti.PENS[key].ar : Khatti.PENS[key].en;
+        hp.appendChild(o);
+      });
+      hp.value = state.headPen;
+    }
+
     var pen = $('#penList'); pen.innerHTML = '';
     Object.keys(Khatti.PENS).forEach(function (key) {
       var p = Khatti.PENS[key];
@@ -215,7 +235,9 @@
   function buildState() {
     return {
       text: state.text, arFont: pick(Khatti.AR_FONTS, state.arFont), enFont: pick(Khatti.EN_FONTS, state.enFont),
-      fontSize: state.fontSize, paper: state.paper, pen: state.pen,
+      fontSize: state.fontSize, paper: state.paper, pen: state.pen, headPen: state.headPen,
+      tilt: state.tilt, spacing: state.spacing,
+      headerOn: state.headerOn, headerName: state.headerName, headerDate: state.headerDate,
       coverOn: state.coverOn, cover: state.cover
     };
   }
@@ -380,6 +402,16 @@
     $('#arFont').addEventListener('change', function (e) { state.arFont = e.target.value; schedule(); save(); });
     $('#enFont').addEventListener('change', function (e) { state.enFont = e.target.value; schedule(); save(); });
     $('#fontSize').addEventListener('input', function (e) { state.fontSize = +e.target.value; schedule(); save(); });
+    $('#tilt').addEventListener('input', function (e) { state.tilt = +e.target.value; schedule(); save(); });
+    $('#spacing').addEventListener('input', function (e) { state.spacing = +e.target.value; schedule(); save(); });
+    $('#headPen').addEventListener('change', function (e) { state.headPen = e.target.value; schedule(); save(); });
+    $('#headerOn').addEventListener('change', function (e) {
+      state.headerOn = e.target.checked;
+      $('#headerFields').hidden = !e.target.checked;
+      schedule(); save();
+    });
+    $('#headerName').addEventListener('input', function (e) { state.headerName = e.target.value; schedule(); save(); });
+    $('#headerDate').addEventListener('input', function (e) { state.headerDate = e.target.value; schedule(); save(); });
 
     $('#prevPage').addEventListener('click', function () { if (state.page > 0) { state.page--; renderPreview(); } });
     $('#nextPage').addEventListener('click', function () { if (state.page < pages.length - 1) { state.page++; renderPreview(); } });
@@ -452,6 +484,12 @@
     if (!state.text) state.text = SAMPLE;
     $('#text').value = state.text || '';
     $('#fontSize').value = state.fontSize;
+    $('#tilt').value = state.tilt;
+    $('#spacing').value = state.spacing;
+    $('#headerOn').checked = !!state.headerOn;
+    $('#headerFields').hidden = !state.headerOn;
+    $('#headerName').value = state.headerName || '';
+    $('#headerDate').value = state.headerDate || '';
     applyI18n();
     if (state.code) {
       $('#codeInput').value = state.code;
