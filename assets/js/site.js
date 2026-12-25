@@ -91,6 +91,15 @@
       else { dot.hidden = true; }
     }
     paintDot(Number(acct.unread || 0));
+    window.KhattiAccount = window.KhattiAccount || {};
+    window.KhattiAccount.refreshBell = function () {
+      api('/api/auth?action=notifications').then(function (r) {
+        var list = (r && r.items) || [];
+        var n = 0;
+        for (var i = 0; i < list.length; i++) if (!list[i].read) n++;
+        acct.unread = n; paintDot(n);
+      });
+    };
 
     function loadList() {
       panel.innerHTML = '<div class="notif-head"><span>الإشعارات</span><a href="#" class="muted" data-readall style="text-decoration:none">تحديد الكل كمقروء</a></div><div class="notif-list"><div class="notif-empty">بيتحمّل…</div></div>';
@@ -218,7 +227,9 @@
                 ? 'باقي ' + Number(acct.daysLeft || 0) + ' يوم — لحد ' + fmtDate(acct.plan && acct.plan.expires)
                 : 'استعملت ' + money(used) + ' من ' + money(freeLimit) + ' صفحة') +
             '</p></div>' +
-            '<div style="font-size:22px;font-weight:800;color:var(--accent)">' + money(used) + ' <span style="font-size:13px;font-weight:600;color:var(--ink-soft)">من ' + money(freeLimit) + '</span></div>' +
+            (acct.active
+              ? '<div style="font-size:22px;font-weight:800;color:var(--accent)">' + money(acct.daysLeft || 0) + ' <span style="font-size:13px;font-weight:600;color:var(--ink-soft)">يوم باقي</span></div>'
+              : '<div style="font-size:22px;font-weight:800;color:var(--accent)">' + money(used) + ' <span style="font-size:13px;font-weight:600;color:var(--ink-soft)">من ' + money(freeLimit) + '</span></div>') +
           '</div>' +
           '<div class="meter"><i style="width:' + (acct.active ? 100 : pct) + '%"></i></div>' +
           (acct.active ? '' : '<p class="muted" style="margin:10px 0 0">' + (used >= freeLimit ? 'خلصت الصفحتين. افتح اشتراكك بكود وكمّل.' : 'باقي ' + money(Math.max(0, freeLimit - used)) + ' صفحة مجانية على حسابك.') + '</p>') +
@@ -255,6 +266,7 @@
               acct.loggedIn = true;
               box.innerHTML = '<div class="note ok">اتفتح: ' + planName(acct.plan && acct.plan.plan) + ' — باقي ' + Number(acct.daysLeft || 0) + ' يوم. الاشتراك على حسابك وعلى أي جهاز.</div>';
               render();
+              if (window.KhattiAccount && window.KhattiAccount.refreshBell) window.KhattiAccount.refreshBell();
               return;
             }
             btn.disabled = false;
