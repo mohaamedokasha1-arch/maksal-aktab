@@ -60,22 +60,110 @@
     var msg = 'السلام عليكم، حوّلت اشتراك مكسل اكتب وبعت صورة التحويل.';
     return 'https://wa.me/' + d + '?text=' + encodeURIComponent(msg);
   }
+  var siteCfg = null;
+  function loadSiteConfig() {
+    if (siteCfg) return Promise.resolve(siteCfg);
+    return fetch('/api/config').then(function (r) { return r.json(); }).then(function (c) {
+      siteCfg = c || {};
+      payNum = (siteCfg.pay && siteCfg.pay.instapay) || payNum || '01225990584';
+      return siteCfg;
+    }).catch(function () { siteCfg = {}; return siteCfg; });
+  }
+
+  function money0(n) { try { return Number(n || 0).toLocaleString('en-US'); } catch (e) { return String(n || 0); } }
+
+  // رسالة الحد: الباقات الأول، وبعد ما يختار تظهر خطوات التحويل والكود
   function blockFree() {
     var el = $('#fileStatus');
     if (!el) return;
     el.className = 'hint';
-    el.innerHTML = '<div class="limit-box"><p class="limit-title">خلصت الصفحتين المجانيتين</p>' +
-      '<ol id="limitSteps"><li>حوّل على إنستاباي <b>01225990584</b></li>' +
-      '<li>ابعت صورة التحويل على واتساب نفس الرقم</li>' +
-      '<li>هيوصلك كود</li>' +
-      '<li>اكتب الكود في صفحة حسابك والاشتراك يفتح</li></ol>' +
-      '<div class="limit-actions"><a class="btn-wa" id="limitWa" href="https://wa.me/201225990584" target="_blank" rel="noopener">ابعت التحويل على واتساب</a>' +
-      '<a class="btn-acc" href="/account#subscribe">صفحة حسابي</a></div></div>';
-    loadPay().then(function (n) {
-      var b = document.querySelector('#limitSteps b');
-      if (b) b.textContent = n;
-      var wa = document.querySelector('#limitWa');
-      if (wa) wa.setAttribute('href', waHref(n));
+    el.innerHTML = '<div class="limit-box">' +
+      '<p class="limit-title">خلصت الصفحتين المجانيتين</p>' +
+      '<p class="limit-sub">اختار باقة الأول، وبعدها خطوات التحويل والكود.</p>' +
+      '<div class="limit-plans" id="limitPlans"><p class="muted" style="margin:0">بيحمّل الباقات…</p></div>' +
+      '<div id="limitPay" hidden></div>' +
+      '</div>';
+
+    loadSiteConfig().then(function (cfg) {
+      var prices = (cfg && cfg.prices) || {};
+      var order = ['month', 'three', 'term'];
+      var box = document.querySelector('#limitPlans');
+      if (!box) return;
+      var keys = order.filter(function (k) { return prices[k]; });
+      if (!keys.length) { box.innerHTML = '<a class="btn-acc" href="/pricing">شوف الباقات</a>'; return; }
+      box.innerHTML = keys.map(function (k) {
+        var it = prices[k];
+        return '<button type="button" class="limit-plan" data-plan="' + k + '">' +
+          '<b>' + (it.label || k) + '</b><span>' + money0(it.price) + ' جنيه</span></button>';
+      }).join('');
+      Array.prototype.forEach.call(box.querySelectorAll('[data-plan]'), function (b) {
+        b.addEventListener('click', function () {
+          var k = b.getAttribute('data-plan');
+          var it = prices[k] || {};
+          Array.prototype.forEach.call(box.querySelectorAll('.limit-plan'), function (x) { x.classList.remove('is-on'); });
+          b.classList.add('is-on');
+          showPaySteps(it.label || k, Number(it.price || 0));
+        });
+      });
+    });
+  }
+
+  function showPaySteps(label, price) {
+    var host = document.querySelector('#limitPay');
+    if (!host) return;
+    var num = payNum || '01225990584';
+    host.hidden = false;
+    host.innerHTML =
+      '<div class="plan-pick" style="margin:10px 0 8px"><span class="pill accent">الباقة اللي اختارتها: ' + label + ' — ' + money0(price) + ' جنيه</span></div>' +
+      '<ol class="pay-steps">' +
+        '<li>حوّل على إنستاباي <b class="pay-num">' + num + '</b></li>' +
+        '<li>ابعت صورة التحويل على واتساب نفس الرقم</li>' +
+        '<li>هيوصلك كود على واتساب</li>' +
+        '<li>حط الكود هنا تحت، والاشتراك يفتح على طول</li>' +
+      '</ol>' +
+      '<a class="btn-wa" id="limitWa" href="' + waHref(num, label) + '" target="_blank" rel="noopener">ابعت التحويل على واتساب</a>' +
+      '<div class="code-block">' +
+        '<p class="code-title">حط الكود هنا</p>' +
+        '<p class="muted" style="margin:0 0 10px">الكود بيوصلك على واتساب بعد التحويل.</p>' +
+        '<div class="code-row"><input id="limitCode" type="text" placeholder="MK-XXXX-XXXX" autocomplete="off" spellcheck="false" dir="ltr">' +
+        '<button id="limitCodeBtn" type="button" disabled>تفعيل</button></div>' +
+        '<div id="limitCodeMsg"></div>' +
+      '</div>' +
+      '<div class="limit-actions" style="margin-top:10px"><a class="btn-acc" href="/account#subscribe">صفحة حسابي</a></div>';
+
+    var input = document.querySelector('#limitCode');
+    var btn = document.querySelector('#limitCodeBtn');
+    input.addEventListener('input', function () { btn.disabled = input.value.trim().length < 6; });
+    btn.addEventListener('click', function () {
+      var code = input.value.trim().toUpperCase();
+      var msg = document.querySelector('#limitCodeMsg');
+      btn.disabled = true; btn.textContent = 'بنفعّل…';
+      fetch('/api/auth', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ action: 'redeem', code: code })
+      }).then(function (r) { return r.json(); }).then(function (r) {
+        btn.textContent = 'تفعيل';
+        if (r && r.ok) {
+          Object.assign(window.KhattiAccount || {}, r.user || {});
+          refreshPreviewLock();
+          var st = $('#fileStatus');
+          if (st) { st.className = 'hint ok'; st.textContent = 'اتفتح: ' + label + ' — كمّل ونزّل براحتك.'; }
+          if (window.KhattiAccount && window.KhattiAccount.refreshBell) window.KhattiAccount.refreshBell();
+          return;
+        }
+        btn.disabled = false;
+        var reason = (r && r.reason) || '';
+        msg.innerHTML = '<div class="note err">' + (
+          reason === 'used' ? 'الكود ده مستخدم قبل كده. كلّمنا على واتساب ونجهّزلك واحد جديد.' :
+          reason === 'unknown' ? 'الكود مش موجود. راجع الرسالة اللي وصلك.' :
+          reason === 'revoked' ? 'الكود ده ملغي. كلّمنا ونجهّزلك واحد جديد.' :
+          reason === 'format' ? 'الكود ٨ خانات على الأقل — حروف وأرقام.' :
+          'مش قادر أفعّل دلوقتي. جرّب تاني.') + '</div>';
+      }).catch(function () {
+        btn.disabled = false; btn.textContent = 'تفعيل';
+        document.querySelector('#limitCodeMsg').innerHTML = '<div class="note err">مش قادر أوصل للسيرفر. جرّب تاني.</div>';
+      });
     });
   }
   function blockDaily(dayPages, dayLimit) {
