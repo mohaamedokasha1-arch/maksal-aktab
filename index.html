@@ -32,7 +32,12 @@
 <main class="wrap layout">
 
   <aside class="panel" aria-label="الإعدادات">
-    <div class="card">
+    <div class="steps" role="tablist">
+      <button class="step is-on" type="button" data-step="1" role="tab" aria-selected="true" data-i18n="step1">١. الكتابة والملفات</button>
+      <button class="step" type="button" data-step="2" role="tab" aria-selected="false" data-i18n="step2">٢. الخط والورق</button>
+      <button class="step" type="button" data-step="3" role="tab" aria-selected="false" data-i18n="step3">٣. التحميل</button>
+    </div>
+    <div class="card" data-step="1">
       <div class="card-head">
         <h2 data-i18n="textTitle">النص</h2>
         <span class="counter" id="counter">0</span>
@@ -55,7 +60,7 @@
       <p class="hint" id="fileStatus" role="status"></p>
     </div>
 
-    <div class="card">
+    <div class="card" data-step="2">
       <h2 data-i18n="styleTitle">شكل الكتابة</h2>
 
       <div class="grid2">
@@ -128,7 +133,7 @@
       </div>
     </div>
 
-    <div class="card">
+    <div class="card" data-step="1">
       <button class="collapse-head" id="coverToggle" type="button" aria-expanded="false">
         <span data-i18n="coverTitle">صفحة غلاف للأسايمنت</span>
         <svg class="chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -142,6 +147,17 @@
         </div>
         <label class="field"><span data-i18n="coverTitleField">عنوان الأسايمنت</span><input id="coverHeading" type="text" autocomplete="off"></label>
       </div>
+    </div>
+    <div class="card" data-step="3">
+      <h2 data-i18n="downloadTitle">التحميل</h2>
+      <p class="hint" data-i18n="downloadHint">الملفات بتتنزّل بدقة 300 DPI، من غير علامة مائية.</p>
+      <div class="dl-grid">
+        <button class="btn primary" id="dlPdf" type="button" data-i18n="downloadPdf">ملف PDF</button>
+        <button class="btn soft" id="dlPng" type="button" data-i18n="downloadPng">صورة PNG</button>
+        <button class="btn soft" id="dlWa" type="button" data-i18n="shareWa">واتساب</button>
+        <button class="btn soft" id="dlVideo" type="button" data-i18n="downloadVideo">فيديو</button>
+      </div>
+      <p class="hint" data-i18n="downloadHint2">لو الصفحات أكتر من اتنين، التحميل بيطلب كود تفعيل من قسم الأسعار.</p>
     </div>
   </aside>
 
