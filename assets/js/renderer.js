@@ -252,6 +252,8 @@
 
   function drawLine(ctx, line, y, state, g, rand, dir, opts) {
     opts = opts || {};
+    var reveal = opts.reveal == null ? 1 : opts.reveal;
+    if (reveal <= 0) return;
     if (line.empty) return;
     var size = g.size;
     var pen = PENS[state.pen] || PENS.blue;
@@ -267,7 +269,9 @@
     ctx.rotate(lineTilt);
     ctx.textBaseline = 'alphabetic';
 
+    var wordLimit = Math.round(line.words.length * reveal);
     for (var i = 0; i < line.words.length; i++) {
+      if (i >= wordLimit) break;
       var word = line.words[i];
       var f = pickFont(word, state);
       ctx.font = fontStr(size, f.id, f.weight);
@@ -440,7 +444,8 @@
         for (var i = 0; i < page.lines.length; i++) {
           var line = page.lines[i];
           var fatigue = i / n;
-          drawLine(c, line, y, state, g, rand, line.dir || 'rtl', { fatigue: fatigue, ink: inkVariation });
+          var rev = (state.reveal == null) ? 1 : Math.max(0, Math.min(1, state.reveal * page.lines.length - i));
+          drawLine(c, line, y, state, g, rand, line.dir || 'rtl', { fatigue: fatigue, ink: inkVariation, reveal: rev });
           y += g.lineH;
         }
       }, pen.rgb);
@@ -453,7 +458,8 @@
         for (var i = 0; i < page.lines.length; i++) {
           var line = page.lines[i];
           if (line.heading && !line.empty) {
-            drawLine(c, line, y, state, g, rand, line.dir || 'rtl', { underline: true, fatigue: i / (page.lines.length || 1) });
+            var hrev = (state.reveal == null) ? 1 : Math.max(0, Math.min(1, state.reveal * page.lines.length - i));
+            if (hrev > 0) drawLine(c, line, y, state, g, rand, line.dir || 'rtl', { underline: true, fatigue: i / (page.lines.length || 1), reveal: hrev });
           }
           y += g.lineH;
         }
