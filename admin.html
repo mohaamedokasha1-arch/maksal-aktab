@@ -237,6 +237,10 @@ function loadConfig() {
 }
 
 function saveConfig() {
+  if (!$('#p_month').value || !$('#p_three').value || !$('#p_term').value) {
+    $('#cfgOut').textContent = 'اقفل الأسعار الأول — خانة سعر فاضية مش هتتحفظ.';
+    return;
+  }
   var cfg = {
     freeLimit: Number($('#free').value || 2),
     prices: {
