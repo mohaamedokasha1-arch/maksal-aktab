@@ -262,7 +262,8 @@
       var word = line.words[i];
       var f = pickFont(word, state);
       ctx.font = fontStr(size, f.id, f.weight);
-      var segs = hasArabic(word) ? splitSegments(word) : word.split('');
+      var latinWord = !hasArabic(word);
+      var segs = latinWord ? [word] : splitSegments(word);
       var segM = [];
       var wordW = 0;
       for (var s = 0; s < segs.length; s++) {
@@ -285,7 +286,11 @@
         var sy = 1 + (rand() - .5) * (0.01 + 0.075 * jk);
         var th = Math.max(0, (rand() - .35) * 0.55 * jk);
         ctx.save();
-        if (dir === 'rtl') { ctx.translate(segCursor + jx, jy + wave); ctx.textAlign = 'right'; }
+        if (latinWord) {
+          var lx = dir === 'rtl' ? segCursor - segW : segCursor;
+          ctx.translate(lx + jx, jy + wave);
+          ctx.textAlign = 'left';
+        } else if (dir === 'rtl') { ctx.translate(segCursor + jx, jy + wave); ctx.textAlign = 'right'; }
         else { ctx.translate(segCursor + jx, jy + wave); ctx.textAlign = 'left'; }
         ctx.rotate(rot);
         ctx.scale(1, sy);
