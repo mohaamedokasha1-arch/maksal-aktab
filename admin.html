@@ -4,36 +4,41 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>مكسل اكتب — إدارة الأكواد</title>
+<title>مكسل اكتب — لوحة الأدمن</title>
 <link rel="stylesheet" href="/assets/css/fonts.css">
 <style>
-  :root{--bg:#f4f1ea;--card:#fff;--ink:#191b1f;--soft:#5a6069;--line:#e6e0d3;--accent:#14655a}
+  :root{--bg:#f4f1ea;--card:#fff;--ink:#191b1f;--soft:#5a6069;--line:#e6e0d3;--accent:#14655a;--accent-soft:#e6f1ee}
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;padding:24px}
-  .wrap{max-width:900px;margin:0 auto}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;padding:22px}
+  .wrap{max-width:940px;margin:0 auto}
   h1{font-size:20px;margin:0 0 4px}
   p.sub{margin:0 0 18px;color:var(--soft);font-size:13px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 8px 24px rgba(25,27,31,.05)}
+  .card h2{font-size:14px;margin:0 0 10px}
   label{display:block;font-size:12px;color:var(--soft);margin-bottom:6px;font-weight:600}
-  input,select{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit;font-size:13.5px;background:#fff}
+  input,select,textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit;font-size:13.5px;background:#fff}
+  textarea{min-height:64px;resize:vertical}
   .row{display:flex;gap:8px;flex-wrap:wrap}
-  .row > *{flex:1;min-width:140px}
+  .row > *{flex:1;min-width:130px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
   button{border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:700;font-size:13.5px;cursor:pointer;background:var(--accent);color:#fff}
   button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
   .out{margin-top:12px;font-size:13px;color:var(--soft);white-space:pre-wrap}
-  .code{font-family:ui-monospace,monospace;font-size:20px;font-weight:700;letter-spacing:1px;color:var(--accent)}
+  .code{font-family:ui-monospace,monospace;font-size:19px;font-weight:700;letter-spacing:1px;color:var(--accent)}
   table{width:100%;border-collapse:collapse;font-size:12.5px}
   th,td{text-align:start;padding:8px 6px;border-bottom:1px solid var(--line)}
   th{color:var(--soft);font-weight:600}
   .mono{font-family:ui-monospace,monospace}
   .pill{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11px;background:#eef4f2;color:#14655a}
   .pill.bad{background:#fdecea;color:#b3261e}
+  .hint{font-size:12px;color:var(--soft);margin:6px 0 0}
+  @media (max-width:640px){body{padding:14px}.grid3{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>إدارة أكواد التفعيل</h1>
-  <p class="sub">الصفحة دي لمحمد بس. الكلمة السرية بتتخزن في متغير بيئة على Cloudflare، مش في الكود.</p>
+  <h1>لوحة الأدمن</h1>
+  <p class="sub">أكواد، مستخدمين، أسعار، بانر عرض، وإشعارات — كل ده من غير كود.</p>
 
   <div class="card">
     <label for="token">كلمة السر (ADMIN_TOKEN)</label>
@@ -41,16 +46,22 @@
       <input id="token" type="password" autocomplete="current-password" placeholder="الصق الكلمة هنا">
       <button class="ghost" id="saveToken" style="flex:0 0 auto">حفظ على المتصفح</button>
     </div>
+    <p class="hint" id="tokenState"></p>
   </div>
 
   <div class="card">
-    <label for="plan">توليد كود جديد</label>
+    <h2>توليد أكواد</h2>
     <div class="row">
       <select id="plan">
-        <option value="week">أسبوع — ٧ أيام (٧٠ جنيه)</option>
-        <option value="month" selected>شهر — ٣٠ يوم (٢٥٠ جنيه)</option>
-        <option value="term">ترم — ١٢٠ يوم (٥٥٠ جنيه)</option>
+        <option value="month" selected>شهر — ٣٠ يوم</option>
+        <option value="three">٣ شهور — ٩٠ يوم</option>
+        <option value="term">ترم — ١٢٠ يوم</option>
+        <option value="week">أسبوع — ٧ أيام</option>
       </select>
+      <input id="days" type="number" min="1" max="400" placeholder="عدد الأيام (اختياري)">
+      <input id="count" type="number" min="1" max="50" value="1" placeholder="عدد الأكواد">
+    </div>
+    <div class="row" style="margin-top:8px">
       <input id="note" type="text" placeholder="ملاحظة (اسم الطالب أو رقم التحويل)">
       <button id="create" style="flex:0 0 auto">توليد</button>
     </div>
@@ -67,6 +78,63 @@
 
   <div class="card">
     <div class="row" style="align-items:center">
+      <strong style="font-size:14px">المستخدمين</strong>
+      <button class="ghost" id="refreshUsers" style="flex:0 0 auto">تحديث</button>
+    </div>
+    <div id="users" style="margin-top:10px">—</div>
+  </div>
+
+  <div class="card">
+    <h2>الأسعار والحد المجاني</h2>
+    <div class="grid3">
+      <div><label>شهر — السعر</label><input id="p_month" type="number" min="0"></div>
+      <div><label>شهر — الأيام</label><input id="d_month" type="number" min="1"></div>
+      <div><label>عدد الصفحات المجانية</label><input id="free" type="number" min="0"></div>
+    </div>
+    <div class="grid3" style="margin-top:8px">
+      <div><label>٣ شهور — السعر</label><input id="p_three" type="number" min="0"></div>
+      <div><label>٣ شهور — السعر القديم (للمقارنة)</label><input id="w_three" type="number" min="0"></div>
+      <div><label>٣ شهور — الأيام</label><input id="d_three" type="number" min="1"></div>
+    </div>
+    <div class="grid3" style="margin-top:8px">
+      <div><label>ترم — السعر</label><input id="p_term" type="number" min="0"></div>
+      <div><label>ترم — الأيام</label><input id="d_term" type="number" min="1"></div>
+      <div><label>رقم إنستاباي</label><input id="instapay" type="text" dir="ltr"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>بانر العرض في وش الموقع</h2>
+    <div class="row">
+      <div style="flex:0 0 130px"><label>ظاهر؟</label><select id="b_on"><option value="1">ظاهر</option><option value="0">مخفي</option></select></div>
+      <div><label>شريط صغير (اختياري)</label><input id="b_badge" type="text" placeholder="وفّر ١٥٠"></div>
+    </div>
+    <div style="margin-top:8px"><label>نص العرض</label><input id="b_text" type="text"></div>
+    <div class="row" style="margin-top:8px">
+      <div><label>الرابط</label><input id="b_link" type="text" dir="ltr" placeholder="/pricing"></div>
+      <div><label>ينتهي في (اختياري)</label><input id="b_until" type="date"></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button id="saveConfig">حفظ ونشر</button>
+      <button class="ghost" id="loadConfig">إعادة التحميل</button>
+    </div>
+    <div class="out" id="cfgOut"></div>
+  </div>
+
+  <div class="card">
+    <h2>إشعار للمستخدمين</h2>
+    <div style="margin-bottom:8px"><label>العنوان</label><input id="n_title" type="text" placeholder="عرض الترم بدأ"></div>
+    <div style="margin-bottom:8px"><label>النص</label><textarea id="n_body" placeholder="٥٥٠ جنيه بدل ٧٠٠ لحد ٢٨ ديسمبر."></textarea></div>
+    <div class="row">
+      <select id="n_aud"><option value="all">لكل المستخدمين</option><option value="expired">اللي اشتراكهم خلص أو مجاني</option></select>
+      <input id="n_link" type="text" dir="ltr" placeholder="/pricing">
+      <button id="sendNotif" style="flex:0 0 auto">إرسال</button>
+    </div>
+    <div class="out" id="nOut"></div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="align-items:center">
       <strong style="font-size:14px">الأكواد</strong>
       <button class="ghost" id="refresh" style="flex:0 0 auto">تحديث</button>
     </div>
@@ -78,10 +146,12 @@
 var $ = function (s) { return document.querySelector(s); };
 var tokenInput = $('#token');
 tokenInput.value = localStorage.getItem('khatti_admin') || '';
+$('#tokenState').textContent = tokenInput.value ? 'الكلمة محفوظة على المتصفح ده.' : 'محتاج تكتب الكلمة الأول.';
 
 $('#saveToken').onclick = function () {
   localStorage.setItem('khatti_admin', tokenInput.value);
-  $('#out').textContent = 'اتحفظت على المتصفح ده.';
+  $('#tokenState').textContent = 'اتحفظت على المتصفح ده.';
+  load(); loadStats(); loadUsers(); loadConfig();
 };
 
 function api(body) {
@@ -94,27 +164,32 @@ function api(body) {
 
 $('#create').onclick = function () {
   $('#out').textContent = 'بيولّد…';
-  api({ action: 'create', plan: $('#plan').value, note: $('#note').value }).then(function (r) {
-    if (!r.ok) { $('#out').textContent = 'مش تمام: ' + (r.reason || 'خطأ'); return; }
-    $('#out').innerHTML = 'الكود: <span class="code">' + r.code + '</span>\nينتهي: ' + r.record.expires.slice(0, 10) + '\nجهازين كحد أقصى.';
-    load();
-  });
+  api({ action: 'create', plan: $('#plan').value, days: Number($('#days').value) || undefined, count: Number($('#count').value) || 1, note: $('#note').value })
+    .then(function (r) {
+      if (!r.ok) { $('#out').textContent = 'مش تمام: ' + (r.reason || 'خطأ'); return; }
+      $('#out').innerHTML = 'الأكواد:<br><span class="code">' + r.codes.join('</span><br><span class="code">') + '</span><br>الكود بيتفتح على حساب المستخدم — مش على الجهاز.';
+      load();
+    });
 };
 
 $('#refresh').onclick = load;
+$('#refreshUsers').onclick = loadUsers;
+$('#refreshStats').onclick = loadStats;
+$('#loadConfig').onclick = loadConfig;
+$('#saveConfig').onclick = saveConfig;
+$('#sendNotif').onclick = sendNotif;
 
 function load() {
   $('#list').textContent = 'بيحمّل…';
   api({ action: 'list' }).then(function (r) {
     if (!r.ok) { $('#list').textContent = 'مش تمام: ' + (r.reason || 'خطأ'); return; }
-    if (!r.codes.length) { $('#list').textContent = 'مفيش أكواد لسه.'; return; }
+    if (!r.codes || !r.codes.length) { $('#list').textContent = 'مفيش أكواد لسه.'; return; }
     var rows = r.codes.map(function (c) {
       var expired = c.expires && Date.parse(c.expires) < Date.now();
-      var status = c.revoked ? '<span class="pill bad">موقوف</span>' : (expired ? '<span class="pill bad">منتهي</span>' : '<span class="pill">شغال</span>');
-      var devs = (c.devices || []).length;
-      return '<tr><td class="mono">' + c.code + '</td><td>' + (c.plan || '') + '</td><td>' + String(c.expires || '').slice(0, 10) + '</td><td>' + devs + '/2</td><td>' + status + '</td><td>' + (c.note || '') + '</td><td><button class="ghost" data-revoke="' + c.code + '">إيقاف</button></td></tr>';
+      var status = c.revoked ? '<span class="pill bad">موقوف</span>' : (c.usedBy ? '<span class="pill">مستخدم</span>' : (expired ? '<span class="pill bad">منتهي</span>' : '<span class="pill">متاح</span>'));
+      return '<tr><td class="mono">' + c.code + '</td><td>' + (c.plan || '') + '</td><td>' + (c.days || '') + '</td><td>' + String(c.created || '').slice(0, 10) + '</td><td>' + (c.usedBy || '—') + '</td><td>' + status + '</td><td>' + (c.note || '') + '</td><td><button class="ghost" data-revoke="' + c.code + '">إيقاف</button></td></tr>';
     }).join('');
-    $('#list').innerHTML = '<table><thead><tr><th>الكود</th><th>الخطة</th><th>ينتهي</th><th>أجهزة</th><th>الحالة</th><th>ملاحظة</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>';
+    $('#list').innerHTML = '<table><thead><tr><th>الكود</th><th>الخطة</th><th>أيام</th><th>اتعمل</th><th>اتفتح على</th><th>الحالة</th><th>ملاحظة</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>';
     Array.prototype.forEach.call(document.querySelectorAll('[data-revoke]'), function (b) {
       b.onclick = function () {
         if (!confirm('إيقاف الكود ' + b.dataset.revoke + '؟')) return;
@@ -122,6 +197,76 @@ function load() {
       };
     });
   });
+}
+
+function loadUsers() {
+  var box = $('#users');
+  if (!tokenInput.value) { box.textContent = 'اكتب الكلمة السرية فوق الأول.'; return; }
+  box.textContent = 'بيحمّل…';
+  api({ action: 'users' }).then(function (r) {
+    if (!r.ok) { box.textContent = 'مش تمام: ' + (r.reason || 'خطأ'); return; }
+    if (!r.users || !r.users.length) { box.textContent = 'مفيش مستخدمين لسه.'; return; }
+    var rows = r.users.map(function (u) {
+      var st = u.active ? '<span class="pill">شغال · ' + u.daysLeft + ' يوم</span>' : '<span class="pill bad">مجاني</span>';
+      return '<tr><td dir="ltr" class="mono">' + u.email + '</td><td>' + (u.name || '—') + '</td><td>' + u.pagesUsed + '</td><td>' + st + '</td><td>' + String(u.expires || '').slice(0, 10) + '</td></tr>';
+    }).join('');
+    box.innerHTML = '<p class="hint">إجمالي ' + r.count + ' مستخدم</p><table><thead><tr><th>الإيميل</th><th>الاسم</th><th>صفحات</th><th>الاشتراك</th><th>ينتهي</th></tr></thead><tbody>' + rows + '</tbody></table>';
+  }).catch(function () { box.textContent = 'معرفتش أجيب المستخدمين.'; });
+}
+
+function loadConfig() {
+  if (!tokenInput.value) return;
+  api({ action: 'config' }).then(function (r) {
+    var c = (r && r.config) || {};
+    var p = c.prices || {};
+    var b = c.banner || {};
+    var pay = c.pay || {};
+    if (p.month) { $('#p_month').value = p.month.price; $('#d_month').value = p.month.days; }
+    if (p.three) { $('#p_three').value = p.three.price; $('#w_three').value = p.three.was || ''; $('#d_three').value = p.three.days; }
+    if (p.term) { $('#p_term').value = p.term.price; $('#d_term').value = p.term.days; }
+    $('#free').value = c.freeLimit != null ? c.freeLimit : 2;
+    $('#instapay').value = pay.instapay || '01225990584';
+    $('#b_on').value = b.on === false ? '0' : '1';
+    $('#b_text').value = b.text || '';
+    $('#b_badge').value = b.badge || '';
+    $('#b_link').value = b.link || '/pricing';
+    $('#b_until').value = (b.until || '').slice(0, 10);
+    $('#cfgOut').textContent = 'اتحمّل. عدّل واضغط حفظ.';
+  });
+}
+
+function saveConfig() {
+  var cfg = {
+    freeLimit: Number($('#free').value || 2),
+    prices: {
+      month: { label: 'شهر', days: Number($('#d_month').value || 30), price: Number($('#p_month').value || 0) },
+      three: { label: '٣ شهور', days: Number($('#d_three').value || 90), price: Number($('#p_three').value || 0), was: Number($('#w_three').value || 0) || undefined },
+      term: { label: 'ترم', days: Number($('#d_term').value || 120), price: Number($('#p_term').value || 0) }
+    },
+    banner: {
+      on: $('#b_on').value === '1',
+      text: $('#b_text').value.trim(),
+      badge: $('#b_badge').value.trim(),
+      link: $('#b_link').value.trim() || '/pricing',
+      until: $('#b_until').value || ''
+    },
+    pay: { instapay: $('#instapay').value.trim() }
+  };
+  $('#cfgOut').textContent = 'بيحفظ…';
+  api({ action: 'saveconfig', config: cfg }).then(function (r) {
+    $('#cfgOut').textContent = r.ok ? 'اتحفظ واتنشر على الموقع على طول.' : 'مش تمام: ' + (r.reason || 'خطأ');
+  });
+}
+
+function sendNotif() {
+  var title = $('#n_title').value.trim();
+  if (!title) { $('#nOut').textContent = 'اكتب عنوان الأول.'; return; }
+  $('#nOut').textContent = 'بيبعت…';
+  api({ action: 'notify', title: title, body: $('#n_body').value.trim(), link: $('#n_link').value.trim(), audience: $('#n_aud').value })
+    .then(function (r) {
+      $('#nOut').textContent = r.ok ? ('اتبعت لـ ' + r.sent + (r.sent === 'all' ? ' (الكل)' : ' مستخدم')) : ('مش تمام: ' + (r.reason || 'خطأ'));
+      $('#n_title').value = ''; $('#n_body').value = '';
+    });
 }
 
 function loadStats() {
@@ -145,9 +290,7 @@ function loadStats() {
     .catch(function () { box.textContent = 'معرفتش أجيب الإحصائيات.'; });
 }
 
-$('#refreshStats').onclick = loadStats;
-
-if (tokenInput.value) { load(); loadStats(); }
+if (tokenInput.value) { load(); loadStats(); loadUsers(); loadConfig(); }
 </script>
 </body>
 </html>
