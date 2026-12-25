@@ -46,10 +46,12 @@
       '</div>';
   }
 
-  function waHref(num) {
+  function waHref(num, plan) {
     var d = String(num || '').replace(/[^0-9]/g, '');
     if (d.charAt(0) === '0') d = '2' + d;
-    return 'https://wa.me/' + d + '?text=' + encodeURIComponent('السلام عليكم، حوّلت اشتراك مكسل اكتب وبعت صورة التحويل.');
+    var msg = 'السلام عليكم، حوّلت اشتراك مكسل اكتب وبعت صورة التحويل.';
+    if (plan) msg += ' (باقة ' + plan + ')';
+    return 'https://wa.me/' + d + '?text=' + encodeURIComponent(msg);
   }
   function num(n) {
     try { return Number(n || 0).toLocaleString('ar-EG'); } catch (e) { return String(n || 0); }
@@ -200,19 +202,32 @@
     var host = $('#accountApp');
     if (!host) return;
     var cfg = { prices: {}, freeLimit: 2 };
+    var qs = new URLSearchParams(location.search || '');
+    var pickKey = (qs.get('plan') || '').toLowerCase();
+    var wantFocus = !!pickKey || location.hash === '#subscribe';
+    var didScroll = false;
 
     function money(n) { return Number(n || 0).toLocaleString('ar-EG'); }
 
     function render() {
       if (!acct.loggedIn) {
+        var nextUrl = '/account' + (pickKey ? '?plan=' + encodeURIComponent(pickKey) + '#subscribe' : '');
         host.innerHTML = '<div class="card-box center"><p class="card-title">محتاج تدخل الأول</p>' +
           '<p class="muted">الحساب هو اللي بيحفظ اشتراكك وصفحاتك.</p>' +
-          '<a class="btn-wide primary" href="/login?mode=login&next=/account" style="margin-top:10px">دخول</a></div>';
+          '<a class="btn-wide primary" href="/login?mode=login&next=' + encodeURIComponent(nextUrl) + '" style="margin-top:10px">دخول</a></div>';
         return;
       }
       var freeLimit = Number(acct.freeLimit || cfg.freeLimit || 2);
       var used = Number(acct.pagesUsed || 0);
       var pct = Math.min(100, Math.round((used / freeLimit) * 100));
+      var payNum = (cfg && cfg.pay && cfg.pay.instapay) || '01225990584';
+      var pickObj = (pickKey && cfg && cfg.prices) ? cfg.prices[pickKey] : null;
+      var pickLabel = pickObj ? (pickObj.label || planName(pickKey)) : (pickKey ? planName(pickKey) : '');
+      var pickLine = pickKey
+        ? '<div class="plan-pick"><span class="pill accent">' + (pickObj
+            ? 'الباقة اللي اختارتها: ' + esc(pickLabel) + ' — ' + Number(pickObj.price || 0).toLocaleString('en-US') + ' جنيه'
+            : 'الباقة: ' + esc(pickLabel)) + '</span></div>'
+        : '';
       var planPill = acct.active
         ? '<span class="pill accent">باقة ' + planName(acct.plan && acct.plan.plan) + ' · باقي ' + Number(acct.daysLeft || 0) + ' يوم</span>'
         : '<span class="pill">الباقة: مجاني</span>';
@@ -237,26 +252,27 @@
               : '<div style="font-size:22px;font-weight:800;color:var(--accent)">' + money(used) + ' <span style="font-size:13px;font-weight:600;color:var(--ink-soft)">من ' + money(freeLimit) + '</span></div>') +
           '</div>' +
           '<div class="meter"><i style="width:' + (acct.active ? 100 : pct) + '%"></i></div>' +
-          (acct.active ? '' : '<p class="muted" style="margin:10px 0 0">' + (used >= freeLimit ? 'خلصت الصفحتين. افتح اشتراكك بكود وكمّل.' : 'باقي ' + money(Math.max(0, freeLimit - used)) + ' صفحة مجانية على حسابك.') + '</p>') +
+          (acct.active ? '' : '<p class="muted" style="margin:10px 0 0">' + (used >= freeLimit ? 'خلصت الصفحتين. افتح اشتراكك بكود وكمّل.' : 'باقي ' + money(Math.max(0, freeLimit - used)) + ' صفحة مجانية على حسابك.') + '</p>' +
+            (used >= freeLimit ? '<a class="btn-wide primary" href="#subscribe" style="margin-top:12px">اشترك وكمّل</a>' : '')) +
         '</div>' +
 
-        '<div class="card-box hl">' +
-          '<p class="card-title">عندك كود؟</p>' +
-          '<p class="muted" style="margin:0 0 12px">اكتب الكود اللي وصلك، والاشتراك بيفتح على حسابك على طول.</p>' +
-          '<div class="code-row"><input id="codeInput" type="text" placeholder="MK-XXXX-XXXX" autocomplete="off" spellcheck="false">' +
-          '<button id="codeBtn" type="button" disabled>تفعيل</button></div>' +
-          '<div id="codeMsg"></div>' +
-        '</div>' +
-
-        '<div class="card-box">' +
-          '<p class="card-title">إزاي تفتح الاشتراك أو تجدده؟</p>' +
+        '<div class="card-box hl sub-card" id="subscribe">' +
+          '<p class="card-title">إزاي تفتح الاشتراك؟</p>' +
+          pickLine +
           '<ol class="pay-steps">' +
-            '<li>حوّل على إنستاباي <b>' + esc((cfg && cfg.pay && cfg.pay.instapay) || '01225990584') + '</b></li>' +
+            '<li>حوّل على إنستاباي <b class="pay-num">' + esc(payNum) + '</b><button type="button" class="copy-num" id="copyNum">نسخ</button></li>' +
             '<li>ابعت صورة التحويل على واتساب نفس الرقم</li>' +
-            '<li>هيوصلك كود</li>' +
-            '<li>اكتب الكود فوق، والاشتراك يفتح على حسابك على طول</li>' +
+            '<li>هيوصلك كود على واتساب</li>' +
+            '<li>حط الكود هنا تحت، والاشتراك يفتح على طول</li>' +
           '</ol>' +
-          '<a class="btn-wa" href="' + waHref((cfg && cfg.pay && cfg.pay.instapay) || '01225990584') + '" target="_blank" rel="noopener">ابعت التحويل على واتساب</a>' +
+          '<a class="btn-wa" href="' + waHref(payNum, pickLabel) + '" target="_blank" rel="noopener">ابعت التحويل على واتساب</a>' +
+          '<div class="code-block">' +
+            '<p class="code-title">حط الكود هنا</p>' +
+            '<p class="muted" style="margin:0 0 10px">الكود بيوصلك على واتساب بعد التحويل.</p>' +
+            '<div class="code-row"><input id="codeInput" type="text" placeholder="MK-XXXX-XXXX" autocomplete="off" spellcheck="false">' +
+            '<button id="codeBtn" type="button" disabled>تفعيل</button></div>' +
+            '<div id="codeMsg"></div>' +
+          '</div>' +
         '</div>' +
 
         '<div class="card-box">' +
@@ -265,6 +281,23 @@
         '</div>' +
 
         '<p class="muted center" style="margin-top:14px"><a href="/pricing" style="color:var(--accent);font-weight:700;text-decoration:none">شوف الباقات</a> · <a href="/" style="color:var(--accent);font-weight:700;text-decoration:none">ابدأ صفحة جديدة</a></p>';
+
+      if (wantFocus) {
+        var subCard = $('#subscribe');
+        if (subCard) {
+          subCard.classList.add('focus');
+          if (!didScroll) {
+            didScroll = true;
+            setTimeout(function () { subCard.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
+          }
+        }
+      }
+      var copyNum = $('#copyNum');
+      if (copyNum) copyNum.addEventListener('click', function () {
+        var done = function () { copyNum.textContent = 'اتنسخ'; setTimeout(function () { copyNum.textContent = 'نسخ'; }, 1600); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(payNum).then(done, done);
+        else done();
+      });
 
       var input = $('#codeInput');
       var btn = $('#codeBtn');
@@ -352,7 +385,7 @@
           '<div class="plan-price">' + Number(it.price || 0).toLocaleString('en-US') + ' <small>جنيه</small></div>' +
           '<p class="plan-note">' + (it.was ? '<s>' + Number(it.was).toLocaleString('en-US') + ' جنيه</s> · بتوفر ' + Number(it.was - it.price).toLocaleString('en-US') + ' جنيه' : num(it.days || 0) + ' يوم من التفعيل') + '</p>' +
           '<ul>' + (feats[k] || []).map(function (f) { return '<li>' + f + '</li>'; }).join('') + '</ul>' +
-          '<a class="btn-wide ' + (best ? 'primary' : 'outline') + '" href="/account">اختار ' + esc(it.label || labels[k]) + '</a>' +
+          '<a class="btn-wide ' + (best ? 'primary' : 'outline') + '" href="/account?plan=' + k + '#subscribe">اشترك</a>' +
         '</div>';
       }).join('');
       host.innerHTML = '<div class="plans">' + html + '</div>' +
@@ -387,7 +420,7 @@
           '<p class="muted" style="margin:3px 0 0">الاشتراك بيفتح على حسابك ويفضل معاك على أي جهاز. أول صفحتين مجانًا.</p></div>' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
             '<a class="btn-wide primary" style="width:auto;padding:10px 18px" href="/pricing">شوف الباقات</a>' +
-            '<a class="btn-wide outline" style="width:auto;padding:10px 18px" href="/account">عندك كود؟</a>' +
+            '<a class="btn-wide outline" style="width:auto;padding:10px 18px" href="/account#subscribe">عندك كود؟</a>' +
           '</div>' +
         '</div>';
     }).catch(function () { host.innerHTML = ''; });
