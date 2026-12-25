@@ -174,6 +174,17 @@
       if (heading) para = para.replace(/^#\s?/, '');
       var raw = para.split(/\s+/);
       var words = [];
+      var splitTokens = [];
+      for (var si = 0; si < raw.length; si++) {
+        var tk0 = raw[si];
+        if (hasArabic(tk0) && /[A-Za-z]/.test(tk0)) {
+          var parts = tk0.match(/[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]+|[^\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]+/g) || [tk0];
+          for (var pi = 0; pi < parts.length; pi++) if (parts[pi].length) splitTokens.push(parts[pi]);
+        } else {
+          splitTokens.push(tk0);
+        }
+      }
+      raw = splitTokens;
       for (var wi = 0; wi < raw.length; wi++) {
         var tk = raw[wi];
         var prev = words.length ? words[words.length - 1] : '';
@@ -183,11 +194,7 @@
           words.push(tk);
         }
       }
-      if (dir === 'rtl') {
-        for (var wj = 0; wj < words.length; wj++) {
-          if (!/[A-Za-z]/.test(words[wj])) words[wj] = mirrorBrackets(words[wj]);
-        }
-      }
+
       var cur = [], curW = 0, spaceW = g.size * 0.34;
       for (var i = 0; i < words.length; i++) {
         var w = measure(words[i], g.size, state);
@@ -318,6 +325,7 @@
         var sy = 1 + (rand() - .5) * (0.01 + 0.075 * jk);
         var th = Math.max(0, (rand() - .35) * 0.55 * jk) * ((PEN_TYPES[state.penType] || PEN_TYPES.ballpoint).weight || 1);
         ctx.save();
+        ctx.direction = latinWord ? 'ltr' : 'rtl';
         if (latinWord) {
           ctx.translate(segCursor + jx, jy + wave);
           ctx.textAlign = 'left';
