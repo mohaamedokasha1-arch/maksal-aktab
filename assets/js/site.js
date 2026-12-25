@@ -46,6 +46,11 @@
       '</div>';
   }
 
+  function waHref(num) {
+    var d = String(num || '').replace(/[^0-9]/g, '');
+    if (d.charAt(0) === '0') d = '2' + d;
+    return 'https://wa.me/' + d + '?text=' + encodeURIComponent('السلام عليكم، حوّلت اشتراك مكسل اكتب وبعت صورة التحويل.');
+  }
   function num(n) {
     try { return Number(n || 0).toLocaleString('ar-EG'); } catch (e) { return String(n || 0); }
   }
@@ -241,6 +246,17 @@
           '<div class="code-row"><input id="codeInput" type="text" placeholder="MK-XXXX-XXXX" autocomplete="off" spellcheck="false">' +
           '<button id="codeBtn" type="button" disabled>تفعيل</button></div>' +
           '<div id="codeMsg"></div>' +
+        '</div>' +
+
+        '<div class="card-box">' +
+          '<p class="card-title">إزاي تفتح الاشتراك أو تجدده؟</p>' +
+          '<ol class="pay-steps">' +
+            '<li>حوّل على إنستاباي <b>' + esc((cfg && cfg.pay && cfg.pay.instapay) || '01225990584') + '</b></li>' +
+            '<li>ابعت صورة التحويل على واتساب نفس الرقم</li>' +
+            '<li>هيوصلك كود</li>' +
+            '<li>اكتب الكود فوق، والاشتراك يفتح على حسابك على طول</li>' +
+          '</ol>' +
+          '<a class="btn-wa" href="' + waHref((cfg && cfg.pay && cfg.pay.instapay) || '01225990584') + '" target="_blank" rel="noopener">ابعت التحويل على واتساب</a>' +
         '</div>' +
 
         '<div class="card-box">' +
