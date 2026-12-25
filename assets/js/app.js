@@ -54,7 +54,7 @@
       watchWrite: 'شوفها وهي بتتكتب', jitterLabel: 'اهتزاز الخط',
       copyPrompt: 'انسخ برومبت الحل لـAI', copied: 'البرومبت اتنسخ — الصقه في أي AI وارجع بالناتج هنا.', nothingToCopy: 'اكتب أو الصق النص الأول.',
       step1: '١. الكتابة والملفات', step2: '٢. الخط والورق', step3: '٣. التحميل', step4: '٤. حل الأسايمنت',
-      ocrTitle: 'حل الأسايمنت', ocrHint: 'ارفع صورة الأسايمنت (أو PDF)، والأداة تقرا النص وتحطه في خانة الكتابة.', ocrBtn: 'اقرا النص',
+      ocrTitle: 'حل الأسايمنت', ocrHint: 'ارفع صورة الأسايمنت (أو PDF)، والأداة تقرا النص وتحطه في خانة الكتابة.', ocrBtn: 'اقرا النص', solveBtn: 'اطلع الحل', useSolveBtn: 'استخدم الحل ده',
       downloadTitle: 'التحميل', downloadHint: 'الملفات بتتنزّل بدقة 300 DPI، من غير علامة مائية.',
       downloadHint2: 'لو الصفحات أكتر من اتنين، التحميل بيطلب كود تفعيل من قسم الأسعار.',
       fontSize: 'حجم الكتابة', paper: 'نوع الورق', pen: 'لون القلم',
@@ -97,7 +97,7 @@
       watchWrite: 'Watch it being written', jitterLabel: 'Handwriting wobble',
       copyPrompt: 'Copy AI prompt', copied: 'Prompt copied — paste it in any AI, then bring the answer back here.', nothingToCopy: 'Add some text first.',
       step1: '1. Text & files', step2: '2. Font & paper', step3: '3. Download', step4: '4. Solve assignment',
-      ocrTitle: 'Solve assignment', ocrHint: 'Upload a photo of the assignment (or a PDF) and we put the text into the writing box.', ocrBtn: 'Read the text',
+      ocrTitle: 'Solve assignment', ocrHint: 'Upload a photo of the assignment (or a PDF) and we put the text into the writing box.', ocrBtn: 'Read the text', solveBtn: 'Get the answer', useSolveBtn: 'Use this answer',
       downloadTitle: 'Download', downloadHint: 'Files export at 300 DPI, no watermark.',
       downloadHint2: 'More than 2 pages needs an activation code from the pricing section.',
       fontSize: 'Writing size', paper: 'Paper', pen: 'Pen colour',
@@ -794,6 +794,59 @@
       if (btn) btn.disabled = false;
     }
   }
+  function solveSay(msg, err) {
+    var el = $('#solveStatus');
+    if (!el) return;
+    el.textContent = msg || '';
+    el.style.color = err ? '#b3261e' : '';
+  }
+  async function runSolve() {
+    var text = ($('#text').value || '').trim();
+    if (text.length < 10) { solveSay('اقرا صورة الأسايمنت الأول (أو اكتب السؤال) وبعدين اطلب الحل.', true); return; }
+    var btn = $('#solveBtn');
+    if (btn) btn.disabled = true;
+    solveSay('بجهّز الحل… ممكن ياخد نص دقيقة.');
+    try {
+      var r = await fetch('/api/solve', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ text: text })
+      });
+      var j = await r.json().catch(function () { return {}; });
+      if (!j.ok) {
+        var msg = j.reason === 'ai_not_configured' ? 'خدمة الحل مش متفعّلة على السيرفر لسه.'
+          : j.reason === 'too_short' ? 'النص قصير جدًا.'
+          : 'معرفتش أطلع الحل دلوقتي، جرّب تاني.';
+        solveSay(msg, true);
+        return;
+      }
+      var out = $('#solveOut');
+      out.value = j.answer;
+      out.hidden = false;
+      var use = $('#useSolveBtn');
+      if (use) use.hidden = false;
+      solveSay('الحل جاهز تحت — راجعه وبعدين دوس «استخدم الحل ده».');
+    } catch (e) {
+      solveSay('حصلت مشكلة في الاتصال.', true);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+  document.addEventListener('DOMContentLoaded', function () {
+    var b = $('#solveBtn');
+    if (b) b.addEventListener('click', runSolve);
+    var u = $('#useSolveBtn');
+    if (u) u.addEventListener('click', function () {
+      var out = $('#solveOut');
+      if (!out || !out.value) return;
+      var el = $('#text');
+      el.value = out.value;
+      el.dispatchEvent(new Event('input'));
+      solveSay('الحل اتحط في خانة الكتابة.');
+      goWrite();
+    });
+  });
+
   document.addEventListener('DOMContentLoaded', function () {
     var b = $('#ocrBtn');
     if (b) b.addEventListener('click', runOcr);
