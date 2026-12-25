@@ -66,7 +66,7 @@
       '<li>هيوصلك كود</li>' +
       '<li>اكتب الكود في صفحة حسابك والاشتراك يفتح</li></ol>' +
       '<div class="limit-actions"><a class="btn-wa" id="limitWa" href="https://wa.me/201225990584" target="_blank" rel="noopener">ابعت التحويل على واتساب</a>' +
-      '<a class="btn-acc" href="/account">صفحة حسابي</a></div></div>';
+      '<a class="btn-acc" href="/account#subscribe">صفحة حسابي</a></div></div>';
     loadPay().then(function (n) {
       var b = document.querySelector('#limitSteps b');
       if (b) b.textContent = n;
