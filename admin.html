@@ -51,6 +51,15 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}
   </div>
 
   <div class="card">
+    <h2>تغيير كلمة سر الأدمن</h2>
+    <div class="row">
+      <input id="newToken" type="password" placeholder="كلمة السر الجديدة (١٢ حرف على الأقل)">
+      <button id="saveToken" type="button">تغيير</button>
+    </div>
+    <p class="hint" id="newTokenOut"></p>
+  </div>
+
+  <div class="card">
     <h2>توليد أكواد</h2>
     <div class="row">
       <select id="plan">
@@ -177,6 +186,21 @@ $('#refresh').onclick = load;
 $('#refreshUsers').onclick = loadUsers;
 $('#refreshStats').onclick = loadStats;
 $('#loadConfig').onclick = loadConfig;
+$('#saveToken').onclick = function () {
+  var v = $('#newToken').value.trim();
+  if (v.length < 12) { $('#newTokenOut').textContent = '١٢ حرف على الأقل.'; return; }
+  $('#newTokenOut').textContent = 'بيحفظ…';
+  api({ action: 'settoken', token: v }).then(function (r) {
+    if (r && r.ok) {
+      localStorage.setItem('khatti_admin', v);
+      tokenInput.value = v;
+      $('#newTokenOut').textContent = 'اتغيرت. الباسورد الجديد شغال على المتصفح ده.';
+      $('#newToken').value = '';
+    } else {
+      $('#newTokenOut').textContent = 'مش تمام: ' + ((r && r.reason) || 'خطأ');
+    }
+  });
+};
 $('#saveConfig').onclick = saveConfig;
 $('#sendNotif').onclick = sendNotif;
 
