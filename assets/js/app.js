@@ -36,7 +36,7 @@
   }
   var state = {
     lang: 'ar', text: '', arFont: 'Playpen Sans Arabic', enFont: 'Mynerve',
-    fontSize: 21, paper: 'ruled', pen: 'blue', penType: 'ballpoint', headPen: 'red', tilt: 0.35, spacing: 1, jitter: 60,
+    fontSize: 21, paper: 'ruled', pen: 'blue', penType: 'ballpoint', headPen: 'red', tilt: 0.35, spacing: 1, jitter: 75,
     headerOn: false, headerName: '', headerDate: '', corrections: false,
     coverOn: false, cover: { name: '', id: '', subject: '', doctor: '', heading: '' },
     code: '', activation: null, page: 0
@@ -53,7 +53,7 @@
       styleTitle: 'شكل الكتابة', arFont: 'الخط العربي', enFont: 'الخط الإنجليزي',
       watchWrite: 'شوفها وهي بتتكتب', jitterLabel: 'اهتزاز الخط',
       copyPrompt: 'انسخ برومبت الحل لـAI', copied: 'البرومبت اتنسخ — الصقه في أي AI وارجع بالناتج هنا.', nothingToCopy: 'اكتب أو الصق النص الأول.',
-      step1: '١. الكتابة والملفات', step2: '٢. الخط والورق', step3: '٣. التحميل',
+      step1: '١. الكتابة والملفات', step2: '٢. الخط والورق', step3: '٣. التحميل', step4: '٤. حل الأسايمنت',
       downloadTitle: 'التحميل', downloadHint: 'الملفات بتتنزّل بدقة 300 DPI، من غير علامة مائية.',
       downloadHint2: 'لو الصفحات أكتر من اتنين، التحميل بيطلب كود تفعيل من قسم الأسعار.',
       fontSize: 'حجم الكتابة', paper: 'نوع الورق', pen: 'لون القلم',
@@ -95,7 +95,7 @@
       styleTitle: 'Writing style', arFont: 'Arabic font', enFont: 'English font',
       watchWrite: 'Watch it being written', jitterLabel: 'Handwriting wobble',
       copyPrompt: 'Copy AI prompt', copied: 'Prompt copied — paste it in any AI, then bring the answer back here.', nothingToCopy: 'Add some text first.',
-      step1: '1. Text & files', step2: '2. Font & paper', step3: '3. Download',
+      step1: '1. Text & files', step2: '2. Font & paper', step3: '3. Download', step4: '4. Solve assignment',
       downloadTitle: 'Download', downloadHint: 'Files export at 300 DPI, no watermark.',
       downloadHint2: 'More than 2 pages needs an activation code from the pricing section.',
       fontSize: 'Writing size', paper: 'Paper', pen: 'Pen colour',
@@ -729,6 +729,73 @@
     window.__khattiPages = function(){ return pages; };
     window.__khattiReady = true;
   }
+
+  var OCR_CDN = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+  function loadTesseract() {
+    return new Promise(function (resolve, reject) {
+      if (window.Tesseract) return resolve(window.Tesseract);
+      var s = document.createElement('script');
+      s.src = OCR_CDN;
+      s.onload = function () { window.Tesseract ? resolve(window.Tesseract) : reject(new Error('tesseract')); };
+      s.onerror = function () { reject(new Error('cdn')); };
+      document.head.appendChild(s);
+    });
+  }
+  function goWrite() {
+    var b = document.querySelector('.steps button[data-step="1"]');
+    if (b) b.click();
+  }
+  function ocrSay(msg, err) {
+    var el = $('#ocrStatus');
+    if (!el) return;
+    el.textContent = msg || '';
+    el.style.color = err ? '#b3261e' : '';
+  }
+  async function runOcr() {
+    var input = $('#ocrFile');
+    var f = input && input.files && input.files[0];
+    if (!f) { ocrSay('اختار صورة أو PDF الأول.', true); return; }
+    var btn = $('#ocrBtn');
+    if (btn) btn.disabled = true;
+    try {
+      if (/pdf$/i.test(f.name) || f.type === 'application/pdf') {
+        ocrSay('بقرا نص الـPDF…');
+        var txt = (await Extract.fromFile(f) || '').trim();
+        if (txt.length < 20) {
+          ocrSay('الـPDF ده صور مش نص. صوّره أو ارفع صورة منه.', true);
+          return;
+        }
+        var el0 = $('#text'); el0.value = txt; el0.dispatchEvent(new Event('input'));
+        ocrSay('اتقرا ' + txt.length + ' حرف من الـPDF. راجع النص في خطوة الكتابة.');
+        goWrite();
+        return;
+      }
+      ocrSay('بجهّز قارئ النص… (أول مرة بتنزّل ~٥ ميجا)');
+      var T = await loadTesseract();
+      var worker = await T.createWorker('ara+eng', 1, {
+        logger: function (m) {
+          if (m && m.status === 'recognizing text') ocrSay('بقرا الصورة… ' + Math.round((m.progress || 0) * 100) + '%');
+        }
+      });
+      var res = await worker.recognize(f);
+      await worker.terminate();
+      var text = ((res && res.data && res.data.text) || '').replace(/\n{3,}/g, '\n\n').trim();
+      if (text.length < 5) { ocrSay('مقدرتش أقرا نص واضح. جرّب صورة أوضح وإضاءة أحسن.', true); return; }
+      var el = $('#text');
+      el.value = text;
+      el.dispatchEvent(new Event('input'));
+      ocrSay('اتقرا ' + text.length + ' حرف. راجع النص في خطوة الكتابة قبل التحميل.');
+      goWrite();
+    } catch (e) {
+      ocrSay('حصلت مشكلة في القراءة: ' + ((e && e.message) || e), true);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+  document.addEventListener('DOMContentLoaded', function () {
+    var b = $('#ocrBtn');
+    if (b) b.addEventListener('click', runOcr);
+  });
 
   document.addEventListener('DOMContentLoaded', boot);
 })();
