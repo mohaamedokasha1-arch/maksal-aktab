@@ -124,13 +124,18 @@
     return w;
   }
 
+  function stripBidi(s) {
+    return String(s == null ? '' : s).replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\u061c]/g, '');
+  }
+
   function textDirection(text) {
+    var ar = 0, lat = 0;
     for (var i = 0; i < text.length; i++) {
       var ch = text.charAt(i);
-      if (isArabic(ch)) return 'rtl';
-      if (/[A-Za-z]/.test(ch)) return 'ltr';
+      if (isArabic(ch)) ar++;
+      else if (/[A-Za-z]/.test(ch)) lat++;
     }
-    return 'rtl';
+    return ar >= lat ? 'rtl' : 'ltr';
   }
 
   function geometry(state) {
@@ -146,18 +151,43 @@
     return { paper: paper, size: size, lineH: lineH, left: left, right: right, top: firstBaseline, bottom: bottom };
   }
 
+  var BRACKETS = { '(': ')', ')': '(', '[': ']', ']': '[', '{': '}', '}': '{', '<': '>', '>': '<' };
+  function mirrorBrackets(w) {
+    var out = '';
+    for (var i = 0; i < w.length; i++) {
+      var ch = w.charAt(i);
+      out += BRACKETS[ch] || ch;
+    }
+    return out;
+  }
+
   function layoutLines(text, state) {
     var g = geometry(state);
     var maxW = g.right - g.left;
     var lines = [];
-    var paragraphs = String(text || '').replace(/\r/g, '').split(/\n/);
+    var paragraphs = stripBidi(text).replace(/\r/g, '').split(/\n/);
     for (var p = 0; p < paragraphs.length; p++) {
       var para = paragraphs[p].trim();
       if (!para) { lines.push({ empty: true }); continue; }
       var dir = textDirection(para);
       var heading = /^#\s?/.test(para);
       if (heading) para = para.replace(/^#\s?/, '');
-      var words = para.split(/\s+/);
+      var raw = para.split(/\s+/);
+      var words = [];
+      for (var wi = 0; wi < raw.length; wi++) {
+        var tk = raw[wi];
+        var prev = words.length ? words[words.length - 1] : '';
+        if (prev && !hasArabic(tk) && !hasArabic(prev) && /[A-Za-z0-9]/.test(tk) && /[A-Za-z0-9]/.test(prev)) {
+          words[words.length - 1] = prev + ' ' + tk;
+        } else {
+          words.push(tk);
+        }
+      }
+      if (dir === 'rtl') {
+        for (var wj = 0; wj < words.length; wj++) {
+          if (!/[A-Za-z]/.test(words[wj])) words[wj] = mirrorBrackets(words[wj]);
+        }
+      }
       var cur = [], curW = 0, spaceW = g.size * 0.34;
       for (var i = 0; i < words.length; i++) {
         var w = measure(words[i], g.size, state);
@@ -273,7 +303,8 @@
         wordW += adv;
       }
 
-      var segCursor = dir === 'rtl' ? cursor : cursor;
+      var wleft = dir === 'rtl' ? (cursor - wordW) : cursor;
+      var segCursor = latinWord ? wleft : (wleft + wordW);
       for (var k = 0; k < segs.length; k++) {
         var seg = segs[k];
         var segW = segM[k];
@@ -288,11 +319,12 @@
         var th = Math.max(0, (rand() - .35) * 0.55 * jk) * ((PEN_TYPES[state.penType] || PEN_TYPES.ballpoint).weight || 1);
         ctx.save();
         if (latinWord) {
-          var lx = dir === 'rtl' ? segCursor - segW : segCursor;
-          ctx.translate(lx + jx, jy + wave);
+          ctx.translate(segCursor + jx, jy + wave);
           ctx.textAlign = 'left';
-        } else if (dir === 'rtl') { ctx.translate(segCursor + jx, jy + wave); ctx.textAlign = 'right'; }
-        else { ctx.translate(segCursor + jx, jy + wave); ctx.textAlign = 'left'; }
+        } else {
+          ctx.translate(segCursor + jx, jy + wave);
+          ctx.textAlign = 'right';
+        }
         ctx.rotate(rot);
         ctx.scale(1, sy);
         var ink = 'rgba(' + pen.rgb[0] + ',' + pen.rgb[1] + ',' + pen.rgb[2] + ',' + alpha.toFixed(3) + ')';
@@ -305,9 +337,9 @@
           ctx.strokeText(seg, 0, 0);
         }
         ctx.restore();
-        segCursor += (dir === 'rtl' ? -(segW + 0.15 + (rand() - .5) * 1.7 * jk) : (segW + 0.15 + (rand() - .5) * 1.7 * jk));
+        if (!latinWord) segCursor -= (segW + 0.15 + (rand() - .5) * 1.7 * jk);
       }
-      if (boxes) boxes.push({ x: cursor, w: wordW, dir: dir, line: line, text: word });
+      if (boxes) boxes.push({ x: wleft, w: wordW, dir: dir, line: line, text: word });
       cursor += (dir === 'rtl' ? -(wordW + spaceW) : (wordW + spaceW));
     }
     if (opts.underline) {
