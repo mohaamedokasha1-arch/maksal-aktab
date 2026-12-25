@@ -20,35 +20,52 @@
     return Math.max(0, lim - used);
   }
   function activated() {
-    if (accountActive()) return true;
+    return accountActive();
+  }
+  function legacyActivated() {
     var a = state.activation;
     if (!a || !a.code) return false;
     return !a.expires || Date.now() < Date.parse(a.expires);
   }
-  function gateExport() {
-    if (activated()) return true;
-    if (!accountLoggedIn()) {
-      setStatus(t('loginNeeded'), true);
-      setTimeout(function () { location.href = '/login?next=' + encodeURIComponent('/'); }, 900);
-      return false;
-    }
-    if (freeLeft() <= 0) {
-      setStatus(t('freeLimit'), true);
-      setTimeout(function () { location.href = '/account'; }, 900);
-      return false;
-    }
-    return true;
-  }
-  function consumePage(count) {
-    var a = window.KhattiAccount;
-    if (!a || !a.loggedIn) return Promise.resolve(true);
+  function postPage(count) {
     return fetch('/api/auth', {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ action: 'page', count: count || 1 })
-    }).then(function (r) { return r.json(); }).then(function (j) {
-      if (j && j.ok) { a.pagesUsed = j.pagesUsed; a.active = !!j.active; window.KhattiAccount = a; return true; }
-      return false;
-    }).catch(function () { return true; });
+    }).then(function (r) { return r.json().catch(function () { return { ok: false, reason: 'net' }; }); })
+      .catch(function () { return { ok: false, reason: 'net' }; });
+  }
+  function applyPage(j) {
+    var a = window.KhattiAccount;
+    if (!a || !j) return;
+    if (j.pagesUsed != null) a.pagesUsed = j.pagesUsed;
+    if (j.freeLimit != null) a.freeLimit = j.freeLimit;
+    if (j.active != null) a.active = !!j.active;
+    window.KhattiAccount = a;
+  }
+  function blockFree() {
+    setStatus(t('freeLimit'), true);
+    setTimeout(function () { location.href = '/account'; }, 1200);
+  }
+  // بيرجع {ok:true, n} أو {ok:false, left} — السيرفر هو اللي بيحسب مش المتصفح
+  async function reservePage(count) {
+    var n = Math.max(1, Number(count || 1));
+    if (!accountLoggedIn()) {
+      setStatus(t('loginNeeded'), true);
+      setTimeout(function () { location.href = '/login?next=' + encodeURIComponent('/'); }, 900);
+      return { ok: false, left: 0 };
+    }
+    if (accountActive()) return { ok: true, n: n };
+    var j = await postPage(n);
+    applyPage(j);
+    if (j && j.ok) return { ok: true, n: n };
+    if (j && j.reason === 'free_limit') {
+      var left = Math.max(0, Number(j.freeLimit || FREE_PAGES) - Number(j.pagesUsed || 0));
+      if (left > 0 && n > left) return { ok: false, left: left };
+      blockFree();
+      return { ok: false, left: 0 };
+    }
+    setStatus(t('codeOffline'), true);
+    return { ok: false, left: 0 };
   }
   function deviceId() {
     var id = localStorage.getItem('khatti_device');
@@ -126,7 +143,7 @@
       codeSaved: 'مفعّل على الجهاز ده.', checking: 'بيتحقق…',
       codeUntil: 'لحد', codeExpired: 'الكود ده انتهت مدته. جدّد الباقة.',
       codeDevice: 'الكود ده مستخدم على جهازين خلاص.', codeRevoked: 'الكود ده متوقف.',
-      codeOffline: 'مش قادر أوصل للسيرفر دلوقتي. جرّب تاني بعد شوية.', freeLimit: 'النسخة المجانية أول صفحتين. فعّل كود عشان تفتح كل الصفحات.',
+      codeOffline: 'مش قادر أوصل للسيرفر دلوقتي. جرّب تاني بعد شوية.', freeLimit: 'خلصت الصفحتين المجانيتين. افتح اشتراكك بكود من صفحة حسابك وكمّل.', loginNeeded: 'اعمل حسابك الأول — أول صفحتين مجانًا على حسابك.',
       footerPlans: 'الأسعار والدفع'
     },
     en: {
@@ -442,20 +459,21 @@
 
   async function exportPng() {
     if (!state.text.trim()) { setStatus(t('empty'), true); return; }
-    if (!gateExport()) return;
+    var rp = await reservePage(1);
+    if (!rp.ok) return;
     busy(true);
     try {
       var c = exportCanvas(state.page);
       var blob = await new Promise(function (res) { c.toBlob(res, 'image/png'); });
       download(blob, 'khatti-page-' + (state.page + 1) + '.png');
       setStatus(t('pngDone'));
-      consumePage(1);
     } finally { busy(false); }
   }
 
   async function exportVideo() {
     if (!state.text.trim()) { setStatus(t('empty'), true); return; }
-    if (!gateExport()) return;
+    var rp = await reservePage(1);
+    if (!rp.ok) return;
     if (!window.VideoExport || !VideoExport.supported()) { setStatus(t('videoBad'), true); return; }
     busy(true, t('videoWorking', { p: 0 }));
     try {
@@ -467,7 +485,6 @@
       });
       download(blob, 'maksal-aktab-video.mp4');
       setStatus(t('videoDone'));
-      consumePage(1);
     } catch (e) {
       setStatus(t('videoBad'), true);
     } finally { busy(false); }
@@ -475,7 +492,8 @@
 
   async function shareWhatsapp() {
     if (!state.text.trim()) { setStatus(t('empty'), true); return; }
-    if (!gateExport()) return;
+    var rp = await reservePage(1);
+    if (!rp.ok) return;
     busy(true);
     try {
       var c = exportCanvas(state.page);
@@ -487,7 +505,6 @@
       } else {
         download(blob, 'maksal-aktab.png');
         setStatus(t('shareFallback'));
-        consumePage(1);
       }
     } catch (e) {
     } finally { busy(false); }
@@ -495,11 +512,14 @@
 
   async function exportPdf() {
     if (!state.text.trim()) { setStatus(t('empty'), true); return; }
-    if (!gateExport()) return;
+    var want = accountActive() ? pages.length : Math.min(pages.length, Math.max(1, freeLeft()));
+    var rp = await reservePage(want);
+    if (!rp.ok && rp.left > 0) rp = await reservePage(rp.left);
+    if (!rp.ok) return;
+    var limit = Math.min(pages.length, rp.n);
     busy(true);
     try {
       var items = [];
-      var limit = activated() ? pages.length : Math.min(pages.length, freeLeft());
       if (limit < pages.length) setStatus(t('freeLimit'), true);
       for (var i = 0; i < limit; i++) {
         var c = exportCanvas(i);
@@ -508,7 +528,6 @@
       }
       download(PDFWriter.build(items), 'khatti.pdf');
       setStatus(t('pdfDone'));
-      consumePage(items.length);
     } finally { busy(false); }
   }
 
@@ -758,7 +777,7 @@
     applyI18n();
     if (state.code && $('#codeInput')) {
       $('#codeInput').value = state.code;
-      $('#codeStatus').textContent = activated() ? t('codeSaved') : t('codeExpired');
+      $('#codeStatus').textContent = legacyActivated() ? t('codeSaved') : t('codeExpired');
     }
     document.addEventListener('khatti:account', function () { renderPreview(); });
     if (state.coverOn) {
