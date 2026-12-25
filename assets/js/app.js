@@ -4,11 +4,13 @@
 
   var $ = function (s) { return document.querySelector(s); };
   var EXPORT_DPI = 300;
+  var FREE_PAGES = 2;
+  function activated() { return /^KH-[A-Z0-9]{4}-[A-Z0-9]{4}$/i.test(state.code || ''); }
   var state = {
     lang: 'ar', text: '', arFont: 'Aref Ruqaa Ink', enFont: 'Caveat',
     fontSize: 21, paper: 'ruled', pen: 'blue',
     coverOn: false, cover: { name: '', id: '', subject: '', doctor: '', heading: '' },
-    page: 0
+    code: '', page: 0
   };
   var pages = [];
   var renderTimer = null;
@@ -29,7 +31,19 @@
       empty: 'اكتب أو الصق نص الأول.', extracting: 'بقرأ الملف…',
       extracted: 'تم استخراج {n} حرف من الملف.', badFile: 'الملف مش مدعوم. جرّب PDF أو DOCX أو TXT.',
       pdfFail: 'مش قادر أقرأ الـPDF ده (ممكن يكون صورة مسكانر). جرّب تنسخ النص وتلصقه.',
-      chars: '{n} حرف', page: '{a} / {b}', pngDone: 'الصورة نزلت.', pdfDone: 'الـPDF نزل.'
+      chars: '{n} حرف', page: '{a} / {b}', pngDone: 'الصورة نزلت.', pdfDone: 'الـPDF نزل.',
+      pricingTitle: 'الأسعار', pricingSub: 'جرّب مجانًا. تدفع لما تحتاج تكتب أكتر من صفحتين.',
+      planFree: 'مجاني', planFreeNote: 'أول صفحتين من أي كلام',
+      planWeek: 'أسبوع', planWeekNote: 'صفحات مفتوحة ٧ أيام',
+      planMonth: 'شهر', planMonthNote: 'صفحات مفتوحة ٣٠ يوم',
+      planTerm: 'ترم', planTermNote: '٤ شهور كاملة', planPopular: 'الأكثر اختيارًا', egp: 'جنيه',
+      payTitle: 'الدفع على إنستاباي', payStep1: 'حوّل المبلغ على رقم الإنستاباي اللي فوق.',
+      payStep2: 'ابعت صورة التحويل على واتساب على نفس الرقم.',
+      payStep3: 'يوصلك كود تفعيل، تكتبه هنا وتفتح الصفحات.',
+      codeTitle: 'عندك كود؟', codeNote: 'اكتب كود التفعيل اللي وصلك بعد التحويل.',
+      activate: 'تفعيل', codeOk: 'تم التفعيل. الصفحات كلها مفتوحة.', codeBad: 'الكود مش صحيح. راجع الرسالة اللي وصلك.',
+      codeSaved: 'مفعّل على الجهاز ده.', freeLimit: 'النسخة المجانية أول صفحتين. فعّل كود عشان تفتح كل الصفحات.',
+      footerPlans: 'الأسعار والدفع'
     },
     en: {
       brand: 'Khatti', tagline: 'Your notes, in your own hand',
@@ -46,7 +60,19 @@
       empty: 'Type or paste some text first.', extracting: 'Reading the file…',
       extracted: 'Extracted {n} characters from the file.', badFile: 'Unsupported file. Try PDF, DOCX or TXT.',
       pdfFail: 'Could not read that PDF (it may be a scan). Copy the text and paste it instead.',
-      chars: '{n} chars', page: '{a} / {b}', pngDone: 'Image downloaded.', pdfDone: 'PDF downloaded.'
+      chars: '{n} chars', page: '{a} / {b}', pngDone: 'Image downloaded.', pdfDone: 'PDF downloaded.',
+      pricingTitle: 'Pricing', pricingSub: 'Start free. Pay when you need more than two pages.',
+      planFree: 'Free', planFreeNote: 'First two pages of any text',
+      planWeek: 'Week', planWeekNote: 'Unlimited pages for 7 days',
+      planMonth: 'Month', planMonthNote: 'Unlimited pages for 30 days',
+      planTerm: 'Term', planTermNote: 'Four full months', planPopular: 'Most popular', egp: 'EGP',
+      payTitle: 'Pay with InstaPay', payStep1: 'Transfer the amount to the InstaPay number above.',
+      payStep2: 'Send the transfer screenshot on WhatsApp to the same number.',
+      payStep3: 'You get an activation code: enter it here to unlock your pages.',
+      codeTitle: 'Have a code?', codeNote: 'Enter the activation code you received after paying.',
+      activate: 'Activate', codeOk: 'Activated. All pages are unlocked.', codeBad: 'That code is not valid. Check the message you received.',
+      codeSaved: 'Active on this device.', freeLimit: 'The free version covers the first two pages. Activate a code to unlock every page.',
+      footerPlans: 'Pricing and payment'
     }
   };
   function t(key, vars) {
@@ -68,7 +94,7 @@
       localStorage.setItem('khatti', JSON.stringify({
         lang: state.lang, text: state.text, arFont: state.arFont, enFont: state.enFont,
         fontSize: state.fontSize, paper: state.paper, pen: state.pen,
-        coverOn: state.coverOn, cover: state.cover
+        coverOn: state.coverOn, cover: state.cover, code: state.code
       }));
     } catch (e) {}
   }
@@ -272,6 +298,7 @@
 
   async function exportPng() {
     if (!state.text.trim()) { setStatus(t('empty'), true); return; }
+    if (!activated() && state.page >= FREE_PAGES) { setStatus(t('freeLimit'), true); location.hash = 'pricing'; return; }
     busy(true);
     try {
       var c = exportCanvas(state.page);
@@ -286,7 +313,9 @@
     busy(true);
     try {
       var items = [];
-      for (var i = 0; i < pages.length; i++) {
+      var limit = activated() ? pages.length : Math.min(pages.length, FREE_PAGES);
+      if (limit < pages.length) setStatus(t('freeLimit'), true);
+      for (var i = 0; i < limit; i++) {
         var c = exportCanvas(i);
         var jpeg = await PDFWriter.canvasJpeg(c, 0.93);
         items.push({ width: c.width, height: c.height, jpeg: jpeg });
@@ -357,7 +386,17 @@
       state.lang = state.lang === 'ar' ? 'en' : 'ar';
       applyI18n(); schedule(); save();
     });
-    $('#plansLink').addEventListener('click', function (e) { e.preventDefault(); });
+    $('#plansLink').addEventListener('click', function () {});
+    $('#codeBtn').addEventListener('click', function () {
+      var v = ($('#codeInput').value || '').trim();
+      var st = $('#codeStatus');
+      if (/^KH-[A-Z0-9]{4}-[A-Z0-9]{4}$/i.test(v)) {
+        state.code = v.toUpperCase(); save();
+        st.textContent = t('codeOk'); st.className = 'hint';
+      } else {
+        st.textContent = t('codeBad'); st.className = 'hint err';
+      }
+    });
 
     window.addEventListener('resize', function () { clearTimeout(window.__rz); window.__rz = setTimeout(renderPreview, 180); });
   }
@@ -369,6 +408,7 @@
     $('#text').value = state.text || '';
     $('#fontSize').value = state.fontSize;
     applyI18n();
+    if (state.code) { $('#codeInput').value = state.code; if (activated()) { $('#codeStatus').textContent = t('codeSaved'); } }
     if (state.coverOn) {
       $('#coverToggle').setAttribute('aria-expanded', 'true');
       $('#coverBody').hidden = false;
