@@ -42,9 +42,37 @@
     if (j.active != null) a.active = !!j.active;
     window.KhattiAccount = a;
   }
+  var payNum = null;
+  function loadPay() {
+    if (payNum) return Promise.resolve(payNum);
+    return fetch('/api/config').then(function (r) { return r.json(); }).then(function (c) {
+      payNum = (c && c.pay && c.pay.instapay) || '01225990584';
+      return payNum;
+    }).catch(function () { payNum = '01225990584'; return payNum; });
+  }
+  function waHref(num) {
+    var d = String(num || '').replace(/[^0-9]/g, '');
+    if (d.charAt(0) === '0') d = '2' + d;
+    var msg = 'السلام عليكم، حوّلت اشتراك مكسل اكتب وبعت صورة التحويل.';
+    return 'https://wa.me/' + d + '?text=' + encodeURIComponent(msg);
+  }
   function blockFree() {
-    setStatus(t('freeLimit'), true);
-    setTimeout(function () { location.href = '/account'; }, 1200);
+    var el = $('#fileStatus');
+    if (!el) return;
+    el.className = 'hint';
+    el.innerHTML = '<div class="limit-box"><p class="limit-title">خلصت الصفحتين المجانيتين</p>' +
+      '<ol id="limitSteps"><li>حوّل على إنستاباي <b>01225990584</b></li>' +
+      '<li>ابعت صورة التحويل على واتساب نفس الرقم</li>' +
+      '<li>هيوصلك كود</li>' +
+      '<li>اكتب الكود في صفحة حسابك والاشتراك يفتح</li></ol>' +
+      '<div class="limit-actions"><a class="btn-wa" id="limitWa" href="https://wa.me/201225990584" target="_blank" rel="noopener">ابعت التحويل على واتساب</a>' +
+      '<a class="btn-acc" href="/account">صفحة حسابي</a></div></div>';
+    loadPay().then(function (n) {
+      var b = document.querySelector('#limitSteps b');
+      if (b) b.textContent = n;
+      var wa = document.querySelector('#limitWa');
+      if (wa) wa.setAttribute('href', waHref(n));
+    });
   }
   // بيرجع {ok:true, n} أو {ok:false, left} — السيرفر هو اللي بيحسب مش المتصفح
   async function reservePage(count) {
