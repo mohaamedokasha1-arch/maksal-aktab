@@ -22,7 +22,7 @@
     return id;
   }
   var state = {
-    lang: 'ar', text: '', arFont: 'Aref Ruqaa Ink', enFont: 'Caveat',
+    lang: 'ar', text: '', arFont: 'Playpen Sans Arabic', enFont: 'Caveat',
     fontSize: 21, paper: 'ruled', pen: 'blue', penType: 'ballpoint', headPen: 'red', tilt: 0.35, spacing: 1,
     headerOn: false, headerName: '', headerDate: '', corrections: false,
     coverOn: false, cover: { name: '', id: '', subject: '', doctor: '', heading: '' },
@@ -174,6 +174,8 @@
         sel.appendChild(g);
       });
     }
+    if (!Khatti.AR_FONTS.some(function (f) { return f.id === state.arFont; })) state.arFont = Khatti.AR_FONTS[0].id;
+    if (!Khatti.EN_FONTS.some(function (f) { return f.id === state.enFont; })) state.enFont = Khatti.EN_FONTS[0].id;
     arSel.value = state.arFont; enSel.value = state.enFont;
 
     var pl = $('#paperList'); pl.innerHTML = '';
