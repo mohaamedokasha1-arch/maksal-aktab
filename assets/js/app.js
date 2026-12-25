@@ -552,6 +552,21 @@
       applyI18n(); schedule(); save();
     });
 
+    var symWrap = $('#symbols');
+    if (symWrap) symWrap.addEventListener('click', function (e) {
+      var btn = e.target.closest('.sym');
+      if (!btn) return;
+      var ta = $('#text');
+      var ins = btn.getAttribute('data-sym') || '';
+      var s0 = ta.selectionStart == null ? ta.value.length : ta.selectionStart;
+      var s1 = ta.selectionEnd == null ? s0 : ta.selectionEnd;
+      ta.value = ta.value.slice(0, s0) + ins + ta.value.slice(s1);
+      ta.focus();
+      var caret = s0 + ins.length;
+      ta.setSelectionRange(caret, caret);
+      ta.dispatchEvent(new Event('input'));
+    });
+
     var stepBtns = document.querySelectorAll('.steps .step');
     function setStep(n) {
       stepBtns.forEach(function (b) {
