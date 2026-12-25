@@ -408,27 +408,59 @@
   }
 
   // معاينة مقفولة: خلص الحد المجاني ومش مشترك — علامة مائية + جودة أقل
-  function lockedPreview() {
+  function lockedPreview(pageIndex) {
     var a = window.KhattiAccount || {};
     if (a.active) return false;
     if (!a.loggedIn) return false;
     var lim = Number(a.freeLimit || FREE_PAGES);
     var used = Number(a.pagesUsed || 0);
-    return used >= lim;
+    if (used >= lim) return true;
+    return Number(pageIndex || 0) >= lim;
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawLock(ctx, cx, cy, size) {
+    var bw = size * 1.5, bh = size * 1.15;
+    ctx.save();
+    ctx.strokeStyle = '#14655a';
+    ctx.lineWidth = Math.max(2, size * 0.16);
+    ctx.beginPath();
+    ctx.arc(cx, cy - bh * 0.25, bw * 0.34, Math.PI, 0);
+    ctx.stroke();
+    ctx.fillStyle = '#14655a';
+    roundRect(ctx, cx - bw / 2, cy - bh * 0.25, bw, bh, size * 0.18);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(cx, cy + bh * 0.22, size * 0.13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   }
 
   function watermarkPreview(canvas, ctx) {
     var w = canvas.width, h = canvas.height;
     if (!w || !h) return;
+    // غشاوة قوية: تصغير لـ12% وبعدها تكبير مع blur
     var tmp = document.createElement('canvas');
-    tmp.width = Math.max(1, Math.round(w * 0.42));
-    tmp.height = Math.max(1, Math.round(h * 0.42));
+    tmp.width = Math.max(1, Math.round(w * 0.12));
+    tmp.height = Math.max(1, Math.round(h * 0.12));
     var tctx = tmp.getContext('2d');
     tctx.drawImage(canvas, 0, 0, tmp.width, tmp.height);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, w, h);
     ctx.imageSmoothingEnabled = true;
+    try { ctx.filter = 'blur(' + Math.max(4, Math.round(w * 0.012)) + 'px)'; } catch (e) {}
     ctx.drawImage(tmp, 0, 0, w, h);
+    try { ctx.filter = 'none'; } catch (e) {}
 
     var a = window.KhattiAccount || {};
     var line1 = 'maksal-aktab';
@@ -455,6 +487,25 @@
         }
       }
     }
+    ctx.restore();
+
+    // قفل في وسط الصفحة
+    var cx = w / 2, cy = h / 2;
+    var pw = Math.round(w * 0.66), ph = Math.round(h * 0.17);
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,255,255,0.94)';
+    roundRect(ctx, cx - pw / 2, cy - ph / 2, pw, ph, Math.round(ph * 0.24));
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(20,101,90,0.30)';
+    ctx.lineWidth = Math.max(2, Math.round(w * 0.004));
+    ctx.stroke();
+    drawLock(ctx, cx, cy - ph * 0.14, Math.round(ph * 0.22));
+    ctx.direction = 'rtl';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#14655a';
+    ctx.font = '700 ' + Math.round(ph * 0.19) + 'px "IBM Plex Sans Arabic", system-ui, sans-serif';
+    ctx.fillText('مقفولة — اشترك عشان تشوفها', cx, cy + ph * 0.27);
     ctx.restore();
   }
 
@@ -484,7 +535,7 @@
     var page = pages[state.page];
     page.index = state.page;
     Khatti.draw(ctx, st, page);
-    var locked = lockedPreview();
+    var locked = lockedPreview(state.page);
     if (locked) watermarkPreview(canvas, ctx);
     var note = $('#wmNote');
     if (note) note.hidden = !locked;
