@@ -753,6 +753,39 @@
     el.textContent = msg || '';
     el.style.color = err ? '#b3261e' : '';
   }
+  function imgToDataUrl(file, maxSide) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var scale = Math.min(1, (maxSide || 1400) / Math.max(img.width, img.height));
+          var c = document.createElement('canvas');
+          c.width = Math.round(img.width * scale);
+          c.height = Math.round(img.height * scale);
+          var cx = c.getContext('2d');
+          cx.fillStyle = '#fff';
+          cx.fillRect(0, 0, c.width, c.height);
+          cx.drawImage(img, 0, 0, c.width, c.height);
+          URL.revokeObjectURL(url);
+          resolve(c.toDataURL('image/jpeg', 0.88));
+        } catch (e) { URL.revokeObjectURL(url); reject(e); }
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('image')); };
+      img.src = url;
+    });
+  }
+  async function visionOcr(file) {
+    var dataUrl = await imgToDataUrl(file, 1400);
+    var r = await fetch('/api/ocr', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ image: dataUrl })
+    });
+    var j = await r.json().catch(function () { return {}; });
+    if (!j.ok || !j.text) throw new Error(j.reason || 'vision');
+    return j.text;
+  }
   async function runOcr() {
     var input = $('#ocrFile');
     var f = input && input.files && input.files[0];
@@ -772,7 +805,22 @@
         goWrite();
         return;
       }
-      ocrSay('بجهّز قارئ النص… (أول مرة بتنزّل ~٥ ميجا)');
+      var visionText = '';
+      try {
+        ocrSay('بقرا الصورة بالـAI…');
+        visionText = (await visionOcr(f) || '').trim();
+      } catch (e) {
+        visionText = '';
+      }
+      if (visionText.length >= 5) {
+        var elv = $('#text');
+        elv.value = visionText;
+        elv.dispatchEvent(new Event('input'));
+        ocrSay('اتقرا ' + visionText.length + ' حرف بالـAI. راجع النص في خطوة الكتابة قبل التحميل.');
+        goWrite();
+        return;
+      }
+      ocrSay('الـAI مقراش نص واضح، بجرّب القارئ العادي… (أول مرة بتنزّل ~٥ ميجا)');
       var T = await loadTesseract();
       var worker = await T.createWorker('ara+eng', 1, {
         logger: function (m) {
