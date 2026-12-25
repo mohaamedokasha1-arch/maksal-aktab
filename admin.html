@@ -145,6 +145,14 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}
 
   <div class="card">
     <div class="row" style="align-items:center">
+      <strong style="font-size:14px">إشعارات المستخدمين</strong>
+      <button class="ghost" id="refreshNotifs" style="flex:0 0 auto">تحديث</button>
+    </div>
+    <div id="notifs" style="margin-top:10px">—</div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="align-items:center">
       <strong style="font-size:14px">الأكواد</strong>
       <button class="ghost" id="refresh" style="flex:0 0 auto">تحديث</button>
     </div>
@@ -184,6 +192,7 @@ $('#create').onclick = function () {
 
 $('#refresh').onclick = load;
 $('#refreshUsers').onclick = loadUsers;
+$('#refreshNotifs').onclick = loadNotifs;
 $('#refreshStats').onclick = loadStats;
 $('#loadConfig').onclick = loadConfig;
 $('#saveToken').onclick = function () {
@@ -212,9 +221,15 @@ function load() {
     var rows = r.codes.map(function (c) {
       var expired = c.expires && Date.parse(c.expires) < Date.now();
       var status = c.revoked ? '<span class="pill bad">موقوف</span>' : (c.usedBy ? '<span class="pill">مستخدم</span>' : (expired ? '<span class="pill bad">منتهي</span>' : '<span class="pill">متاح</span>'));
-      return '<tr><td class="mono">' + c.code + '</td><td>' + (c.plan || '') + '</td><td>' + (c.days || '') + '</td><td>' + String(c.created || '').slice(0, 10) + '</td><td>' + (c.usedBy || '—') + '</td><td>' + status + '</td><td>' + (c.note || '') + '</td><td><button class="ghost" data-revoke="' + c.code + '">إيقاف</button></td></tr>';
+      return '<tr><td class="mono">' + c.code + '</td><td>' + (c.plan || '') + '</td><td>' + (c.days || '') + '</td><td>' + String(c.created || '').slice(0, 10) + '</td><td>' + (c.usedBy || '—') + '</td><td>' + status + '</td><td>' + (c.note || '') + '</td><td><button class="ghost" data-revoke="' + c.code + '">إيقاف</button> <button class="ghost del" data-del="' + c.code + '">حذف</button></td></tr>';
     }).join('');
     $('#list').innerHTML = '<div class="tblwrap"><table><thead><tr><th>الكود</th><th>الخطة</th><th>أيام</th><th>اتعمل</th><th>اتفتح على</th><th>الحالة</th><th>ملاحظة</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+    Array.prototype.forEach.call(document.querySelectorAll('[data-del]'), function (b) {
+      b.onclick = function () {
+        if (!confirm('حذف الكود ' + b.dataset.del + ' نهائيًا؟')) return;
+        api({ action: 'delcode', code: b.dataset.del }).then(load);
+      };
+    });
     Array.prototype.forEach.call(document.querySelectorAll('[data-revoke]'), function (b) {
       b.onclick = function () {
         if (!confirm('إيقاف الكود ' + b.dataset.revoke + '؟')) return;
@@ -222,6 +237,38 @@ function load() {
       };
     });
   });
+}
+
+function loadNotifs() {
+  var box = $('#notifs');
+  if (!tokenInput.value) { box.textContent = 'اكتب الكلمة السرية فوق الأول.'; return; }
+  box.textContent = 'بيحمّل…';
+  api({ action: 'notifs' }).then(function (r) {
+    if (!r.ok) { box.textContent = 'مش تمام: ' + (r.reason || 'خطأ'); return; }
+    if (!r.total) { box.innerHTML = '<p class="hint">مفيش إشعارات مخزّنة لأي مستخدم.</p>'; return; }
+    var html = '<p class="hint">إجمالي ' + r.total + ' إشعار</p>';
+    if (r.broadcast && r.broadcast.length) {
+      html += '<p style="font-size:12.5px;font-weight:700;margin:10px 0 4px">لكل المستخدمين</p><div class="tblwrap"><table><tbody>' +
+        r.broadcast.map(function (n) {
+          return '<tr><td>' + n.title + '</td><td class="mono">' + String(n.ts || '').slice(0, 16).replace('T', ' ') + '</td>' +
+            '<td><button class="ghost del" data-nid="' + n.id + '">حذف</button></td></tr>';
+        }).join('') + '</tbody></table></div>';
+    }
+    html += r.users.map(function (u) {
+      var rows = u.items.map(function (n) {
+        return '<tr><td>' + n.title + '</td><td class="mono">' + String(n.ts || '').slice(0, 16).replace('T', ' ') + '</td>' +
+          '<td><button class="ghost del" data-nid="' + n.id + '" data-nemail="' + u.email + '">حذف</button></td></tr>';
+      }).join('');
+      return '<p style="font-size:12.5px;font-weight:700;margin:12px 0 4px" dir="ltr">' + u.email + '</p><div class="tblwrap"><table><tbody>' + rows + '</tbody></table></div>';
+    }).join('');
+    box.innerHTML = html;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-nid]'), function (b) {
+      b.onclick = function () {
+        if (!confirm('حذف الإشعار ده؟')) return;
+        api({ action: 'delnotif', email: b.dataset.nemail || '', id: b.dataset.nid }).then(loadNotifs);
+      };
+    });
+  }).catch(function () { box.textContent = 'معرفتش أجيب الإشعارات.'; });
 }
 
 function loadUsers() {
@@ -319,7 +366,7 @@ function loadStats() {
     .catch(function () { box.textContent = 'معرفتش أجيب الإحصائيات.'; });
 }
 
-if (tokenInput.value) { load(); loadStats(); loadUsers(); loadConfig(); }
+if (tokenInput.value) { load(); loadStats(); loadUsers(); loadConfig(); loadNotifs(); }
 </script>
 </body>
 </html>
