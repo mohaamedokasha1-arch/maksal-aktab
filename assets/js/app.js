@@ -23,7 +23,7 @@
   }
   var state = {
     lang: 'ar', text: '', arFont: 'Playpen Sans Arabic', enFont: 'Caveat',
-    fontSize: 21, paper: 'ruled', pen: 'blue', penType: 'ballpoint', headPen: 'red', tilt: 0.35, spacing: 1,
+    fontSize: 21, paper: 'ruled', pen: 'blue', penType: 'ballpoint', headPen: 'red', tilt: 0.35, spacing: 1, jitter: 60,
     headerOn: false, headerName: '', headerDate: '', corrections: false,
     coverOn: false, cover: { name: '', id: '', subject: '', doctor: '', heading: '' },
     code: '', activation: null, page: 0
@@ -38,7 +38,7 @@
       textTitle: 'النص', textPlaceholder: 'الصق النص هنا، أو ارفع ملف PDF أو Word…',
       uploadFile: 'رفع ملف', trySample: 'جرّب مثال', clear: 'مسح', dropHere: 'سيب الملف هنا',
       styleTitle: 'شكل الكتابة', arFont: 'الخط العربي', enFont: 'الخط الإنجليزي',
-      watchWrite: 'شوفها وهي بتتكتب',
+      watchWrite: 'شوفها وهي بتتكتب', jitterLabel: 'اهتزاز الخط',
       copyPrompt: 'انسخ برومبت الحل لـAI', copied: 'البرومبت اتنسخ — الصقه في أي AI وارجع بالناتج هنا.', nothingToCopy: 'اكتب أو الصق النص الأول.',
       step1: '١. الكتابة والملفات', step2: '٢. الخط والورق', step3: '٣. التحميل',
       downloadTitle: 'التحميل', downloadHint: 'الملفات بتتنزّل بدقة 300 DPI، من غير علامة مائية.',
@@ -80,7 +80,7 @@
       textTitle: 'Text', textPlaceholder: 'Paste your text here, or upload a PDF or Word file…',
       uploadFile: 'Upload file', trySample: 'Try a sample', clear: 'Clear', dropHere: 'Drop the file here',
       styleTitle: 'Writing style', arFont: 'Arabic font', enFont: 'English font',
-      watchWrite: 'Watch it being written',
+      watchWrite: 'Watch it being written', jitterLabel: 'Handwriting wobble',
       copyPrompt: 'Copy AI prompt', copied: 'Prompt copied — paste it in any AI, then bring the answer back here.', nothingToCopy: 'Add some text first.',
       step1: '1. Text & files', step2: '2. Font & paper', step3: '3. Download',
       downloadTitle: 'Download', downloadHint: 'Files export at 300 DPI, no watermark.',
@@ -279,7 +279,7 @@
     return {
       text: state.text, arFont: pick(Khatti.AR_FONTS, state.arFont), enFont: pick(Khatti.EN_FONTS, state.enFont),
       fontSize: state.fontSize, paper: state.paper, pen: state.pen, penType: state.penType, headPen: state.headPen,
-      tilt: state.tilt, spacing: state.spacing, corrections: state.corrections,
+      tilt: state.tilt, spacing: state.spacing, jitter: state.jitter, corrections: state.corrections,
       headerOn: state.headerOn, headerName: state.headerName, headerDate: state.headerDate,
       coverOn: state.coverOn, cover: state.cover
     };
@@ -511,6 +511,8 @@
       reader.readAsArrayBuffer(file);
     });
 
+    var jit = $('#jitter');
+    if (jit) jit.addEventListener('input', function () { state.jitter = parseInt(jit.value, 10); schedule(); save(); });
     $('#arFont').addEventListener('change', function (e) { state.arFont = e.target.value; schedule(); save(); });
     $('#enFont').addEventListener('change', function (e) { state.enFont = e.target.value; schedule(); save(); });
     $('#fontSize').addEventListener('input', function (e) { state.fontSize = +e.target.value; schedule(); save(); });
@@ -678,6 +680,7 @@
     if (!Khatti.AR_FONTS.some(function (f) { return f.id === state.arFont; })) state.arFont = Khatti.AR_FONTS[0].id;
     if (!Khatti.EN_FONTS.some(function (f) { return f.id === state.enFont; })) state.enFont = Khatti.EN_FONTS[0].id;
     $('#arFont').value = state.arFont; $('#enFont').value = state.enFont;
+    if ($('#jitter')) $('#jitter').value = state.jitter == null ? 60 : state.jitter;
     bind();
     if (!state.text) state.text = SAMPLE;
     $('#text').value = state.text || '';
