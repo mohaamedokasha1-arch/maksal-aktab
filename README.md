@@ -48,3 +48,6 @@ assets/vendor/pdfjs/      pdf.js (Apache-2.0) لقراءة نصوص PDF
 ## الخطوة الجاية
 
 مكان الدفع والاشتراك متساب فاضي في الواجهة (`#plansLink`) لحد ما نقرر طريقة التحصيل.
+
+
+<!-- deploy trigger -->
