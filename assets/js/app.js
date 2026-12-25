@@ -5,10 +5,50 @@
   var $ = function (s) { return document.querySelector(s); };
   var EXPORT_DPI = 300;
   var FREE_PAGES = 2;
+  function accountActive() {
+    var a = window.KhattiAccount;
+    return !!(a && a.loggedIn && a.active);
+  }
+  function accountLoggedIn() {
+    var a = window.KhattiAccount;
+    return !!(a && a.loggedIn);
+  }
+  function freeLeft() {
+    var a = window.KhattiAccount;
+    var lim = Number((a && a.freeLimit) || FREE_PAGES);
+    var used = a && a.loggedIn ? Number(a.pagesUsed || 0) : 0;
+    return Math.max(0, lim - used);
+  }
   function activated() {
+    if (accountActive()) return true;
     var a = state.activation;
     if (!a || !a.code) return false;
     return !a.expires || Date.now() < Date.parse(a.expires);
+  }
+  function gateExport() {
+    if (activated()) return true;
+    if (!accountLoggedIn()) {
+      setStatus(t('loginNeeded'), true);
+      setTimeout(function () { location.href = '/login?next=' + encodeURIComponent('/'); }, 900);
+      return false;
+    }
+    if (freeLeft() <= 0) {
+      setStatus(t('freeLimit'), true);
+      setTimeout(function () { location.href = '/account'; }, 900);
+      return false;
+    }
+    return true;
+  }
+  function consumePage(count) {
+    var a = window.KhattiAccount;
+    if (!a || !a.loggedIn) return Promise.resolve(true);
+    return fetch('/api/auth', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ action: 'page', count: count || 1 })
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (j && j.ok) { a.pagesUsed = j.pagesUsed; a.active = !!j.active; window.KhattiAccount = a; return true; }
+      return false;
+    }).catch(function () { return true; });
   }
   function deviceId() {
     var id = localStorage.getItem('khatti_device');
@@ -130,6 +170,7 @@
       codeUntil: 'until', codeExpired: 'That code has expired. Renew your plan.',
       codeDevice: 'That code is already used on two devices.', codeRevoked: 'That code was revoked.',
       codeOffline: 'Could not reach the server. Try again in a moment.', freeLimit: 'The free version covers the first two pages. Activate a code to unlock every page.',
+      loginNeeded: 'Create your account to download the page — the first two pages are free.',
       footerPlans: 'Pricing and payment'
     }
   };
@@ -401,19 +442,20 @@
 
   async function exportPng() {
     if (!state.text.trim()) { setStatus(t('empty'), true); return; }
-    if (!activated() && state.page >= FREE_PAGES) { setStatus(t('freeLimit'), true); location.hash = 'pricing'; return; }
+    if (!gateExport()) return;
     busy(true);
     try {
       var c = exportCanvas(state.page);
       var blob = await new Promise(function (res) { c.toBlob(res, 'image/png'); });
       download(blob, 'khatti-page-' + (state.page + 1) + '.png');
       setStatus(t('pngDone'));
+      consumePage(1);
     } finally { busy(false); }
   }
 
   async function exportVideo() {
     if (!state.text.trim()) { setStatus(t('empty'), true); return; }
-    if (!activated() && state.page >= FREE_PAGES) { setStatus(t('freeLimit'), true); location.hash = 'pricing'; return; }
+    if (!gateExport()) return;
     if (!window.VideoExport || !VideoExport.supported()) { setStatus(t('videoBad'), true); return; }
     busy(true, t('videoWorking', { p: 0 }));
     try {
@@ -425,6 +467,7 @@
       });
       download(blob, 'maksal-aktab-video.mp4');
       setStatus(t('videoDone'));
+      consumePage(1);
     } catch (e) {
       setStatus(t('videoBad'), true);
     } finally { busy(false); }
@@ -432,7 +475,7 @@
 
   async function shareWhatsapp() {
     if (!state.text.trim()) { setStatus(t('empty'), true); return; }
-    if (!activated() && state.page >= FREE_PAGES) { setStatus(t('freeLimit'), true); location.hash = 'pricing'; return; }
+    if (!gateExport()) return;
     busy(true);
     try {
       var c = exportCanvas(state.page);
@@ -444,6 +487,7 @@
       } else {
         download(blob, 'maksal-aktab.png');
         setStatus(t('shareFallback'));
+        consumePage(1);
       }
     } catch (e) {
     } finally { busy(false); }
@@ -451,10 +495,11 @@
 
   async function exportPdf() {
     if (!state.text.trim()) { setStatus(t('empty'), true); return; }
+    if (!gateExport()) return;
     busy(true);
     try {
       var items = [];
-      var limit = activated() ? pages.length : Math.min(pages.length, FREE_PAGES);
+      var limit = activated() ? pages.length : Math.min(pages.length, freeLeft());
       if (limit < pages.length) setStatus(t('freeLimit'), true);
       for (var i = 0; i < limit; i++) {
         var c = exportCanvas(i);
@@ -463,6 +508,7 @@
       }
       download(PDFWriter.build(items), 'khatti.pdf');
       setStatus(t('pdfDone'));
+      consumePage(items.length);
     } finally { busy(false); }
   }
 
@@ -652,8 +698,8 @@
       if (b) b.addEventListener('click', function () { var o = $(pair[1]); if (o) o.click(); });
     });
     setStep(1);
-    $('#plansLink').addEventListener('click', function () {});
-    $('#codeBtn').addEventListener('click', function () {
+    if ($('#plansLink')) $('#plansLink').addEventListener('click', function () {});
+    if ($('#codeBtn')) $('#codeBtn').addEventListener('click', function () {
       var v = ($('#codeInput').value || '').trim().toUpperCase();
       var st = $('#codeStatus');
       var btn = this;
@@ -710,10 +756,11 @@
     $('#headerName').value = state.headerName || '';
     $('#headerDate').value = state.headerDate || '';
     applyI18n();
-    if (state.code) {
+    if (state.code && $('#codeInput')) {
       $('#codeInput').value = state.code;
       $('#codeStatus').textContent = activated() ? t('codeSaved') : t('codeExpired');
     }
+    document.addEventListener('khatti:account', function () { renderPreview(); });
     if (state.coverOn) {
       $('#coverToggle').setAttribute('aria-expanded', 'true');
       $('#coverBody').hidden = false;
