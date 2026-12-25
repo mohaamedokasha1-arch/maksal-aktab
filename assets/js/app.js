@@ -29,6 +29,7 @@
     code: '', activation: null, page: 0
   };
   var pages = [];
+  var userFonts = [];
   var renderTimer = null;
 
   var I18N = {
@@ -48,6 +49,7 @@
       extracted: 'تم استخراج {n} حرف من الملف.', badFile: 'الملف مش مدعوم. جرّب PDF أو DOCX أو TXT.',
       pdfFail: 'مش قادر أقرأ الـPDF ده (ممكن يكون صورة مسكانر). جرّب تنسخ النص وتلصقه.',
       chars: '{n} حرف', page: '{a} / {b}', pngDone: 'الصورة نزلت.', pdfDone: 'الـPDF نزل.',
+      fontUpload: 'ارفع خط من جهازك', fontLoaded: 'الخط اتحمّل: {n}', fontBad: 'الملف مش خط صالح.',
       tilt: 'ميل الكتابة', spacing: 'المسافة بين السطور', headPen: 'لون العناوين',
       headerOn: 'اسم وتاريخ ورقم صفحة فوق الورقة', headerName: 'الاسم', headerDate: 'التاريخ',
       pricingTitle: 'الأسعار', pricingSub: 'جرّب مجانًا. تدفع لما تحتاج تكتب أكتر من صفحتين.',
@@ -82,6 +84,7 @@
       extracted: 'Extracted {n} characters from the file.', badFile: 'Unsupported file. Try PDF, DOCX or TXT.',
       pdfFail: 'Could not read that PDF (it may be a scan). Copy the text and paste it instead.',
       chars: '{n} chars', page: '{a} / {b}', pngDone: 'Image downloaded.', pdfDone: 'PDF downloaded.',
+      fontUpload: 'Upload your own font', fontLoaded: 'Font loaded: {n}', fontBad: 'That file is not a valid font.',
       tilt: 'Writing tilt', spacing: 'Line spacing', headPen: 'Heading colour',
       headerOn: 'Name, date and page number at the top', headerName: 'Name', headerDate: 'Date',
       pricingTitle: 'Pricing', pricingSub: 'Start free. Pay when you need more than two pages.',
@@ -149,6 +152,18 @@
       o.value = f.id; o.textContent = state.lang === 'ar' ? f.ar : f.en;
       enSel.appendChild(o);
     });
+    if (userFonts.length) {
+      [arSel, enSel].forEach(function (sel) {
+        var g = document.createElement('optgroup');
+        g.label = state.lang === 'ar' ? 'خطوطك' : 'Your fonts';
+        userFonts.forEach(function (f) {
+          var o = document.createElement('option');
+          o.value = f.id; o.textContent = f.label;
+          g.appendChild(o);
+        });
+        sel.appendChild(g);
+      });
+    }
     arSel.value = state.arFont; enSel.value = state.enFont;
 
     var pl = $('#paperList'); pl.innerHTML = '';
@@ -243,6 +258,7 @@
   }
   function pick(list, id) {
     for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    for (var j = 0; j < userFonts.length; j++) if (userFonts[j].id === id) return userFonts[j];
     return list[0];
   }
 
@@ -397,6 +413,36 @@
     });
     dz.addEventListener('drop', function (e) {
       if (e.dataTransfer.files && e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+    });
+
+    $('#fontUploadBtn').addEventListener('click', function () { $('#fontFile').click(); });
+    $('#fontFile').addEventListener('change', function (e) {
+      var file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      var st = $('#fontStatus');
+      var reader = new FileReader();
+      reader.onload = function () {
+        var id = 'UserFont' + (userFonts.length + 1) + '_' + Date.now().toString(36);
+        try {
+          var face = new FontFace(id, reader.result);
+          face.load().then(function (loaded) {
+            document.fonts.add(loaded);
+            var label = file.name.replace(/\.[a-z0-9]+$/i, '').slice(0, 28);
+            userFonts.push({ id: id, ar: label, en: label, weight: 400 });
+            state.arFont = id;
+            buildOptions();
+            st.textContent = t('fontLoaded', { n: label });
+            st.className = 'hint';
+            schedule();
+          }).catch(function () {
+            st.textContent = t('fontBad'); st.className = 'hint err';
+          });
+        } catch (err) {
+          st.textContent = t('fontBad'); st.className = 'hint err';
+        }
+      };
+      reader.readAsArrayBuffer(file);
     });
 
     $('#arFont').addEventListener('change', function (e) { state.arFont = e.target.value; schedule(); save(); });
