@@ -49,6 +49,7 @@
       extracted: 'تم استخراج {n} حرف من الملف.', badFile: 'الملف مش مدعوم. جرّب PDF أو DOCX أو TXT.',
       pdfFail: 'مش قادر أقرأ الـPDF ده (ممكن يكون صورة مسكانر). جرّب تنسخ النص وتلصقه.',
       chars: '{n} حرف', page: '{a} / {b}', pngDone: 'الصورة نزلت.', pdfDone: 'الـPDF نزل.',
+      downloadVideo: 'فيديو', videoWorking: 'بنسجّل الفيديو… {p}%', videoDone: 'الفيديو نزل.', videoBad: 'المتصفح ده مش بيدعم تسجيل الفيديو. جرّب كروم على الكمبيوتر.',
       shareWa: 'واتساب', shareFallback: 'نزّلنا الصورة — ارفقها في واتساب من المعرض.',
       penType: 'نوع القلم', fontUpload: 'ارفع خط من جهازك', fontLoaded: 'الخط اتحمّل: {n}', fontBad: 'الملف مش خط صالح.',
       tilt: 'ميل الكتابة', spacing: 'المسافة بين السطور', headPen: 'لون العناوين',
@@ -85,6 +86,7 @@
       extracted: 'Extracted {n} characters from the file.', badFile: 'Unsupported file. Try PDF, DOCX or TXT.',
       pdfFail: 'Could not read that PDF (it may be a scan). Copy the text and paste it instead.',
       chars: '{n} chars', page: '{a} / {b}', pngDone: 'Image downloaded.', pdfDone: 'PDF downloaded.',
+      downloadVideo: 'Video', videoWorking: 'Recording… {p}%', videoDone: 'Video downloaded.', videoBad: 'This browser cannot record video. Try Chrome on a computer.',
       shareWa: 'WhatsApp', shareFallback: 'Image downloaded — attach it in WhatsApp from your gallery.',
       penType: 'Pen type', fontUpload: 'Upload your own font', fontLoaded: 'Font loaded: {n}', fontBad: 'That file is not a valid font.',
       tilt: 'Writing tilt', spacing: 'Line spacing', headPen: 'Heading colour',
@@ -381,6 +383,25 @@
     } finally { busy(false); }
   }
 
+  async function exportVideo() {
+    if (!state.text.trim()) { setStatus(t('empty'), true); return; }
+    if (!activated() && state.page >= FREE_PAGES) { setStatus(t('freeLimit'), true); location.hash = 'pricing'; return; }
+    if (!window.VideoExport || !VideoExport.supported()) { setStatus(t('videoBad'), true); return; }
+    busy(true, t('videoWorking', { p: 0 }));
+    try {
+      var page = pages[state.page];
+      page.index = state.page;
+      var blob = await VideoExport.render(buildState(), page, {
+        seconds: 8,
+        onProgress: function (p) { $('#busyText').textContent = t('videoWorking', { p: Math.round(p * 100) }); }
+      });
+      download(blob, 'maksal-aktab-video.mp4');
+      setStatus(t('videoDone'));
+    } catch (e) {
+      setStatus(t('videoBad'), true);
+    } finally { busy(false); }
+  }
+
   async function shareWhatsapp() {
     if (!state.text.trim()) { setStatus(t('empty'), true); return; }
     if (!activated() && state.page >= FREE_PAGES) { setStatus(t('freeLimit'), true); location.hash = 'pricing'; return; }
@@ -498,6 +519,7 @@
 
     $('#pngBtn').addEventListener('click', exportPng);
     $('#waBtn').addEventListener('click', shareWhatsapp);
+    $('#videoBtn').addEventListener('click', exportVideo);
     $('#pdfBtn').addEventListener('click', exportPdf);
 
     $('#coverToggle').addEventListener('click', function () {
