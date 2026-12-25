@@ -24,6 +24,13 @@
     red:     { ar: 'أحمر',        en: 'Red',       rgb: [150, 40, 40] }
   };
 
+  var PEN_TYPES = {
+    ballpoint: { ar: 'جاف',      en: 'Ballpoint', alpha: 0.92, weight: 1.0, blots: 0.35 },
+    gel:       { ar: 'جل',       en: 'Gel',       alpha: 1.0,  weight: 1.15, blots: 0.75 },
+    pencil:    { ar: 'رصاص',     en: 'Pencil',    alpha: 0.55, weight: 0.8, blots: 0.0 },
+    marker:    { ar: 'فلوماستر', en: 'Marker',    alpha: 0.98, weight: 1.6, blots: 0.5 }
+  };
+
   var AR_FONTS = [
     { id: 'Aref Ruqaa Ink',      ar: 'رقعة بالحبر',      en: 'Ruqaa Ink',        weight: 400 },
     { id: 'Aref Ruqaa',          ar: 'رقعة نظيفة',       en: 'Ruqaa',            weight: 400 },
@@ -272,7 +279,8 @@
       for (var k = 0; k < segs.length; k++) {
         var seg = segs[k];
         var segW = ctx.measureText(seg).width;
-        var alpha = 0.84 + rand() * 0.16;
+        var ptype = PEN_TYPES[state.penType] || PEN_TYPES.ballpoint;
+        var alpha = (0.84 + rand() * 0.16) * ptype.alpha * (opts.ink || 1);
         var jx = (rand() - .5) * 0.9;
         var jy = (rand() - .5) * 1.5;
         var rot = (rand() - .5) * 0.022;
@@ -292,7 +300,7 @@
     if (opts.underline) {
       ctx.save();
       ctx.globalAlpha = 0.85;
-      ctx.lineWidth = Math.max(1, g.size * 0.055);
+      ctx.lineWidth = Math.max(1, g.size * 0.055 * ((PEN_TYPES[state.penType] || PEN_TYPES.ballpoint).weight));
       var x1 = dir === 'rtl' ? g.right : g.left;
       var x2 = dir === 'rtl' ? g.right - (line.width || 0) : g.left + (line.width || 0);
       ctx.beginPath(); ctx.moveTo(x1, g.size * 0.28); ctx.lineTo(x2, g.size * 0.28); ctx.stroke();
@@ -343,7 +351,7 @@
   }
 
   var Khatti = {
-    PAGE: PAGE, PAPERS: PAPERS, PENS: PENS, AR_FONTS: AR_FONTS, EN_FONTS: EN_FONTS,
+    PAGE: PAGE, PAPERS: PAPERS, PENS: PENS, PEN_TYPES: PEN_TYPES, AR_FONTS: AR_FONTS, EN_FONTS: EN_FONTS,
     geometry: geometry,
     build: function (state) {
       var lines = layoutLines(state.text, state);
@@ -410,15 +418,29 @@
         }, pen.rgb);
       }
 
+      var ptype = PEN_TYPES[state.penType] || PEN_TYPES.ballpoint;
+      var inkVariation = 0.93 + rng(seed + 77)() * 0.1;
+
       layer(function (c) {
         withTilt(c);
         var rand = rng(seed);
         var y = g.top;
         var n = page.lines.length || 1;
+        if (ptype.blots > 0 && page.lines.length > 2) {
+          var dots = 1 + Math.floor(rng(seed + 5)() * 3);
+          for (var d = 0; d < dots; d++) {
+            var bx = g.left + rng(seed + 90 + d)() * (g.right - g.left);
+            var by = g.top + rng(seed + 200 + d)() * Math.min(g.bottom - g.top, page.lines.length * g.lineH);
+            c.beginPath();
+            c.arc(bx, by, 0.7 + rng(seed + 300 + d)() * 1.5, 0, Math.PI * 2);
+            c.fillStyle = 'rgba(0,0,0,' + (0.35 * ptype.blots).toFixed(2) + ')';
+            c.fill();
+          }
+        }
         for (var i = 0; i < page.lines.length; i++) {
           var line = page.lines[i];
           var fatigue = i / n;
-          drawLine(c, line, y, state, g, rand, line.dir || 'rtl', { fatigue: fatigue });
+          drawLine(c, line, y, state, g, rand, line.dir || 'rtl', { fatigue: fatigue, ink: inkVariation });
           y += g.lineH;
         }
       }, pen.rgb);
