@@ -99,6 +99,48 @@ export async function onRequestPost(context) {
     return json({ ok: true, code });
   }
 
+  if (action === 'delcode') {
+    const code = String(body.code || '').toUpperCase();
+    const key = 'code:' + code;
+    const raw = await kv.get(key);
+    if (!raw) return json({ ok: false, reason: 'unknown' }, 404);
+    await kv.delete(key);
+    return json({ ok: true, code });
+  }
+
+  if (action === 'notifs') {
+    const listed = await kv.list({ prefix: 'user:', limit: 1000 });
+    const users = [];
+    for (const k of listed.keys) {
+      const email = k.name.replace('user:', '');
+      let mine = [];
+      try { mine = JSON.parse((await kv.get('notif:' + email)) || '[]'); } catch (e) { mine = []; }
+      if (mine.length) users.push({ email, items: mine.map((n) => ({ id: n.id, title: n.title, ts: n.ts, read: !!n.read })) });
+    }
+    let bc = [];
+    try { bc = JSON.parse((await kv.get('notif:broadcast')) || '[]'); } catch (e) { bc = []; }
+    users.sort((a, b) => a.email.localeCompare(b.email));
+    return json({ ok: true, users, broadcast: bc.map((n) => ({ id: n.id, title: n.title, ts: n.ts })), total: users.reduce((s, u) => s + u.items.length, 0) + bc.length });
+  }
+
+  if (action === 'delnotif') {
+    const email = String(body.email || '').trim();
+    const id = String(body.id || '').trim();
+    if (email) {
+      let mine = [];
+      try { mine = JSON.parse((await kv.get('notif:' + email)) || '[]'); } catch (e) { mine = []; }
+      const next = id ? mine.filter((n) => n.id !== id) : [];
+      if (!next.length) await kv.delete('notif:' + email);
+      else await kv.put('notif:' + email, JSON.stringify(next));
+      return json({ ok: true, removed: mine.length - next.length });
+    }
+    let bc = [];
+    try { bc = JSON.parse((await kv.get('notif:broadcast')) || '[]'); } catch (e) { bc = []; }
+    const next = id ? bc.filter((n) => n.id !== id) : [];
+    await kv.put('notif:broadcast', JSON.stringify(next));
+    return json({ ok: true, removed: bc.length - next.length });
+  }
+
   if (action === 'users') {
     const listed = await kv.list({ prefix: 'user:', limit: 1000 });
     const now = Date.now();
