@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>دخول — مكسل اكتب</title>
+<meta name="description" content="سجّل دخولك على مكسل اكتب وكمّل شغلك من أي جهاز. أول صفحتين مجانًا.">
+<meta name="robots" content="noindex, follow">
+<meta name="theme-color" content="#14655a">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/fonts.css">
+<link rel="stylesheet" href="assets/css/style.css">
+<link rel="stylesheet" href="assets/css/account.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="./">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="30" height="30"><rect x="2.5" y="2.5" width="27" height="27" rx="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 21c2.6-6.4 5-9.6 7.2-9.6 1.5 0 1.4 2.4.2 4.6-1.3 2.4-3 4-3 5.2 0 1 1.2 1.2 2.4.4M23 12.4v6.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </span>
+      <span class="brand-text">
+        <strong>مكسل اكتب</strong>
+        <small>ورقك مكتوب بإيدك</small>
+      </span>
+    </a>
+    <div class="topbar-actions" data-account-slot></div>
+  </div>
+</header>
+
+<div id="offerBanner" class="offer" hidden></div>
+
+<main class="auth-wrap">
+  <div class="auth-side">
+    <div style="width:100%;max-width:520px">
+      <div class="paper-card">
+        <div style="height:28px"></div>
+        <div class="paper-lines">
+          <div class="paper-hl">محمد عكاشة — الفرقة التانية</div>
+          <div class="paper-hl">تقرير التجربة: (Control Charts)</div>
+          <div class="paper-hl">التباين بين نوعين و (شاذ)</div>
+          <div class="paper-hl">التسليم يوم الأحد الجاي</div>
+        </div>
+      </div>
+      <p class="center muted" style="margin-top:12px">دي صفحة من الموقع — بتتكتب على طول بعد ما تدخل</p>
+    </div>
+  </div>
+
+  <div class="auth-form">
+    <div class="auth-box">
+      <div class="tabs">
+        <button type="button" data-mode="login">دخول</button>
+        <button type="button" data-mode="signup" class="is-on">حساب جديد</button>
+      </div>
+      <h1 id="authTitle" style="font-size:22px;margin:0 0 6px">اعمل حسابك وابدأ تكتب</h1>
+      <p id="authSub" class="muted" style="margin:0 0 18px">الحساب مجاني — أول صفحتين علينا، وبعد كده تفتح بكود.</p>
+
+      <form id="authForm" novalidate>
+        <div class="field">
+          <label for="email">الإيميل</label>
+          <input id="email" type="email" dir="ltr" autocomplete="email" placeholder="name@example.com" required>
+        </div>
+        <div class="field">
+          <label for="password">الباسورد</label>
+          <input id="password" type="password" dir="ltr" autocomplete="current-password" placeholder="٨ حروف على الأقل" required>
+        </div>
+        <button class="btn-wide primary" id="authSubmit" type="submit">إنشاء الحساب</button>
+        <p class="form-msg" id="authMsg" role="status"></p>
+      </form>
+
+      <p class="muted center" style="margin:14px 0 0">عندك كود اشتراك؟ <a href="/account" style="color:var(--accent);font-weight:700;text-decoration:none">فعّله من هنا</a></p>
+      <p class="muted center" style="margin:6px 0 0;font-size:12px">مش محتاج تأكيد إيميل — حسابك بيفتح على طول.</p>
+    </div>
+  </div>
+</main>
+
+<script src="assets/js/site.js"></script>
+</body>
+</html>
