@@ -220,7 +220,7 @@
       var freeLimit = Number(acct.freeLimit || cfg.freeLimit || 2);
       var used = Number(acct.pagesUsed || 0);
       var pct = Math.min(100, Math.round((used / freeLimit) * 100));
-      var dayLimit = Number(acct.dailyLimit || 80);
+      var dayLimit = Number(acct.dailyLimit || 70);
       var dayUsed = Number(acct.dayPages || 0);
       var dayPct = Math.min(100, Math.round((dayUsed / Math.max(1, dayLimit)) * 100));
       var payNum = (cfg && cfg.pay && cfg.pay.instapay) || '01225990584';
@@ -402,7 +402,7 @@
       var order = ['month', 'three', 'term'];
       var labels = { month: 'شهر', three: '٣ شهور', term: 'ترم' };
       var feats = {
-        month: ['صفحات غير محدودة', 'PNG و PDF بجودة طباعة', 'فيديو للكتابة', 'من غير علامة مائية'],
+        month: ['٧٠ صفحة كل يوم', 'PNG و PDF بجودة طباعة', 'فيديو للكتابة', 'من غير علامة مائية'],
         three: ['كل مميزات الشهر', 'سعر أقل للشهر', 'أولوية في الرد على واتساب'],
         term: ['كل مميزات الشهر', 'أوفر سعر للشهر', 'يغطي الترم كامل']
       };
@@ -422,6 +422,7 @@
         '<div class="free-row"><div><p class="card-title" style="margin:0">لسه بتجرّب؟</p>' +
         '<p class="muted" style="margin:2px 0 0">أول صفحتين مجانًا على حسابك — من غير أي دفع.</p></div>' +
         '<a class="btn-wide outline" style="width:auto;padding:10px 18px" href="/login">ابدأ مجانًا</a></div>' +
+        '<p class="launch-offer">٧٠ صفحة كل يوم على كل باقة — الحد بيتصفّر كل يوم الساعة ١٢ بالليل بتوقيت مصر.</p>' +
         '<p class="pay-note">الدفع InstaPay على <b>' + esc((cfg.pay && cfg.pay.instapay) || '') + '</b> · بعد التحويل ابعتلنا الصورة على واتساب، والكود بيوصلك في نفس اليوم.</p>';
     }).catch(function () {
       host.innerHTML = '<p class="muted center">مش قادر أحمّل الأسعار دلوقتي. جرّب تحديث الصفحة.</p>';
@@ -444,7 +445,7 @@
           '<div class="mini-note">' + (it.was ? '<s>' + Number(it.was).toLocaleString('en-US') + '</s> · توفير ' + Number(it.was - it.price).toLocaleString('en-US') : num(it.days || 0) + ' يوم') + '</div>' +
         '</div>';
       }).join('');
-      host.innerHTML = '<p class="launch-offer">عرض الإطلاق لحد ٣١ ديسمبر: الشهر ١٧٥ جنيه بدل ٢٥٠، والترم ٤٥٠ جنيه بدل ٥٥٠.</p>' +
+      host.innerHTML = '<p class="launch-offer">٧٠ صفحة كل يوم على كل باقة — الحد بيتصفّر كل يوم الساعة ١٢ بالليل بتوقيت مصر.</p>' +
         '<div class="mini-plans">' + html + '</div>' +
         '<div class="free-row" style="max-width:760px;margin:14px auto 0">' +
           '<div><p class="card-title" style="margin:0">تدفع بكود مرة واحدة</p>' +
