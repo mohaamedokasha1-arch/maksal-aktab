@@ -444,7 +444,7 @@
           '<div class="mini-note">' + (it.was ? '<s>' + Number(it.was).toLocaleString('en-US') + '</s> · توفير ' + Number(it.was - it.price).toLocaleString('en-US') : num(it.days || 0) + ' يوم') + '</div>' +
         '</div>';
       }).join('');
-      host.innerHTML = '<p class="launch-offer">عرض الإطلاق: أول ١٠ مشتركين — الشهر ١٧٥ جنيه بدل ٢٥٠، والترم ٤٥٠ جنيه بدل ٥٥٠.</p>' +
+      host.innerHTML = '<p class="launch-offer">عرض الإطلاق لحد ٣١ ديسمبر: الشهر ١٧٥ جنيه بدل ٢٥٠، والترم ٤٥٠ جنيه بدل ٥٥٠.</p>' +
         '<div class="mini-plans">' + html + '</div>' +
         '<div class="free-row" style="max-width:760px;margin:14px auto 0">' +
           '<div><p class="card-title" style="margin:0">تدفع بكود مرة واحدة</p>' +
