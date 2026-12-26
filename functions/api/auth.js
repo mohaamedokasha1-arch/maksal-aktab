@@ -7,7 +7,7 @@ const SESSION_DAYS = 30;
 const ITER = 100000;
 const FREE_DEFAULT = 2;
 
-const DAILY_LIMIT = 80;
+const DAILY_LIMIT = 70;
 
 // تاريخ اليوم بتوقيت مصر (بيتصفّر مع نص الليل)
 function cairoDate(ts) {
