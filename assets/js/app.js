@@ -170,8 +170,11 @@
     var el = $('#fileStatus');
     if (!el) return;
     el.className = 'hint';
-    el.innerHTML = '<div class="limit-box"><p class="limit-title">وصلت حد النهاردة ' + (dayLimit || 80) + ' صفحة</p>' +
-      '<p class="limit-sub">جرّب تاني بكرة — الحد بيتصفّر الساعة ١٢ بالليل.</p>' +
+    var lim = Number(dayLimit || 70);
+    var left = Math.max(0, lim - Number(dayPages || 0));
+    var ar = function (n) { return String(n).replace(/[0-9]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[+d]; }); };
+    el.innerHTML = '<div class="limit-box"><p class="limit-title">وصلت حد النهاردة: ' + ar(lim) + ' صفحة</p>' +
+      '<p class="limit-sub">باقي <b>' + ar(left) + '</b> صفحة النهاردة. الحد بيتجدد بكرة الساعة <b>١٢:٠٠ بالليل</b> بتوقيت مصر.</p>' +
       '<div class="limit-actions"><a class="btn-acc" href="/account">صفحة حسابي</a></div></div>';
   }
 
@@ -187,7 +190,7 @@
     applyPage(j);
     if (j && j.ok) return { ok: true, n: n };
     if (j && j.reason === 'daily_limit') {
-      blockDaily(Number(j.dayPages || 0), Number(j.dailyLimit || 80));
+      blockDaily(Number(j.dayPages || 0), Number(j.dailyLimit || 70));
       return { ok: false, left: 0 };
     }
     if (j && j.reason === 'free_limit') {
