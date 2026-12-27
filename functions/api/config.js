@@ -8,7 +8,7 @@ export const DEFAULTS = {
     three: { label: '٣ شهور', days: 90, price: 600, was: 750 },
     term: { label: 'ترم', days: 120, price: 550 }
   },
-  banner: { on: true, text: 'عرض الترم: ٥٥٠ جنيه بدل ٧٠٠ — آخر ٣ أيام', link: '/pricing', until: '' },
+  banner: { on: false, text: 'عرض الترم: ٥٥٠ جنيه بدل ٧٠٠ — آخر ٣ أيام', link: '/pricing', until: '' },
   pay: { instapay: '01225990584', whatsapp: '' }
 };
 
