@@ -102,13 +102,13 @@
           var it = prices[k] || {};
           Array.prototype.forEach.call(box.querySelectorAll('.limit-plan'), function (x) { x.classList.remove('is-on'); });
           b.classList.add('is-on');
-          showPaySteps(it.label || k, Number(it.price || 0));
+          showPaySteps(it.label || k, Number(it.price || 0), k);
         });
       });
     });
   }
 
-  function showPaySteps(label, price) {
+  function showPaySteps(label, price, planKey) {
     var host = document.querySelector('#limitPay');
     if (!host) return;
     var num = payNum || '01225990584';
@@ -129,7 +129,52 @@
         '<button id="limitCodeBtn" type="button" disabled>تفعيل</button></div>' +
         '<div id="limitCodeMsg"></div>' +
       '</div>' +
+      '<div class="code-block">' +
+        '<p class="code-title">حوّلت ومفيش كود؟</p>' +
+        '<p class="muted" style="margin:0 0 10px">اكتب رقم عملية التحويل ورقمك، وهنفعّلك أول ما نتأكد.</p>' +
+        '<div class="code-row"><input id="orderRef" type="text" placeholder="رقم عملية التحويل" autocomplete="off" spellcheck="false" dir="ltr"></div>' +
+        '<div class="code-row" style="margin-top:8px"><input id="orderPhone" type="tel" placeholder="01xxxxxxxxx" autocomplete="off" spellcheck="false" dir="ltr">' +
+        '<button id="orderBtn" type="button" disabled>أنا حوّلت</button></div>' +
+        '<div id="orderMsg"></div>' +
+      '</div>' +
       '<div class="limit-actions" style="margin-top:10px"><a class="btn-acc" href="/account#subscribe">صفحة حسابي</a></div>';
+
+    var oRef = document.querySelector('#orderRef');
+    var oPhone = document.querySelector('#orderPhone');
+    var oBtn = document.querySelector('#orderBtn');
+    var oMsg = document.querySelector('#orderMsg');
+    if (oBtn) {
+      var oCheck = function () {
+        var r = (oRef.value || '').trim();
+        var ph = (oPhone.value || '').replace(/\D/g, '');
+        oBtn.disabled = !(r.length >= 4 && ph.length >= 10);
+      };
+      oRef.addEventListener('input', oCheck);
+      oPhone.addEventListener('input', oCheck);
+      oBtn.addEventListener('click', function () {
+        var ref = (oRef.value || '').trim();
+        var phone = (oPhone.value || '').trim();
+        oMsg.className = 'hint';
+        oMsg.textContent = 'بيبعت…';
+        oBtn.disabled = true;
+        fetch('/api/auth', {
+          method: 'POST', credentials: 'same-origin',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ action: 'order', plan: planKey || 'month', ref: ref, phone: phone })
+        }).then(function (r) { return r.json(); }).then(function (r) {
+          if (r && r.ok) {
+            oMsg.className = 'hint ok';
+            oMsg.textContent = 'طلبك وصل' + (r.duplicate ? ' (عندك طلب مستني بالفعل).' : '.') + ' هنفعّلك أول ما نتأكد التحويل، والكود بيوصلك على واتساب.';
+            oBtn.textContent = 'تم الإرسال';
+            return;
+          }
+          oBtn.disabled = false;
+          oMsg.className = 'hint bad';
+          var rs = (r && r.reason) || '';
+          oMsg.textContent = rs === 'ref' ? 'اكتب رقم عملية التحويل.' : (rs === 'phone' ? 'اكتب رقم موبايلك صح.' : 'حصلت مشكلة، جرّب تاني.');
+        });
+      });
+    }
 
     var input = document.querySelector('#limitCode');
     var btn = document.querySelector('#limitCodeBtn');

@@ -219,6 +219,27 @@ export async function onRequestPost(context) {
 
   const user = await currentUser(request, env);
 
+  if (action === 'order') {
+    if (!user) return json({ ok: false, reason: 'unauthorized' }, 401);
+    const planIn = String(body.plan || '');
+    const plan = ['week', 'month', 'three', 'term'].indexOf(planIn) >= 0 ? planIn : 'month';
+    const ref = String(body.ref || '').trim().slice(0, 60);
+    const phone = String(body.phone || '').replace(/[^0-9+]/g, '').slice(0, 20);
+    if (ref.length < 4) return json({ ok: false, reason: 'ref' }, 400);
+    if (phone.length < 8) return json({ ok: false, reason: 'phone' }, 400);
+    const openId = await kv.get('orderopen:' + user.email);
+    if (openId) {
+      let prev = null;
+      try { prev = JSON.parse((await kv.get('order:' + openId)) || 'null'); } catch (e) { prev = null; }
+      if (prev && prev.status === 'pending') return json({ ok: true, id: prev.id, duplicate: true });
+    }
+    const id = randHex(6).toUpperCase();
+    const rec = { id: id, email: user.email, plan: plan, ref: ref, phone: phone, status: 'pending', createdAt: new Date().toISOString(), code: null };
+    await kv.put('order:' + id, JSON.stringify(rec));
+    await kv.put('orderopen:' + user.email, id);
+    return json({ ok: true, id: id });
+  }
+
   if (action === 'redeem') {
     if (!user) return json({ ok: false, reason: 'unauthorized' }, 401);
     const code = String(body.code || '').trim().toUpperCase().replace(/\s+/g, '');
