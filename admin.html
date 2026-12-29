@@ -153,6 +153,14 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}
 
   <div class="card">
     <div class="row" style="align-items:center">
+      <strong style="font-size:14px">طلبات الدفع</strong>
+      <button class="ghost" id="refreshOrders" style="flex:0 0 auto">تحديث</button>
+    </div>
+    <div id="orders" style="margin-top:10px">اكتب الكلمة السرية فوق الأول.</div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="align-items:center">
       <strong style="font-size:14px">الأكواد</strong>
       <button class="ghost" id="refresh" style="flex:0 0 auto">تحديث</button>
     </div>
@@ -169,7 +177,7 @@ $('#tokenState').textContent = tokenInput.value ? 'الكلمة محفوظة ع�
 $('#saveToken').onclick = function () {
   localStorage.setItem('khatti_admin', tokenInput.value);
   $('#tokenState').textContent = 'اتحفظت على المتصفح ده.';
-  load(); loadStats(); loadUsers(); loadConfig();
+  load(); loadStats(); loadUsers(); loadConfig(); loadOrders();
 };
 
 function api(body) {
@@ -189,6 +197,30 @@ $('#create').onclick = function () {
       load();
     });
 };
+
+$('#refreshOrders').onclick = loadOrders;
+function loadOrders() {
+  $('#orders').textContent = 'بيحمّل…';
+  api({ action: 'orders' }).then(function (r) {
+    if (!r.ok) { $('#orders').textContent = 'مش تمام: ' + (r.reason || 'خطأ'); return; }
+    if (!r.orders || !r.orders.length) { $('#orders').textContent = 'مفيش طلبات مستنية.'; return; }
+    var rows = r.orders.map(function (o) {
+      return '<tr><td class="mono">' + o.id + '</td><td>' + (o.email || '') + '</td><td>' + (o.plan || '') + '</td><td class="mono">' + (o.ref || '') + '</td><td class="mono">' + (o.phone || '') + '</td><td>' + String(o.createdAt || '').slice(0, 16).replace('T', ' ') + '</td><td><button class="ghost" data-approve="' + o.id + '">تأكيد وتفعيل</button></td></tr>';
+    }).join('');
+    $('#orders').innerHTML = '<div class="tblwrap"><table><thead><tr><th>رقم الطلب</th><th>الحساب</th><th>الباقة</th><th>رقم التحويل</th><th>الموبايل</th><th>الوقت</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+    Array.prototype.forEach.call(document.querySelectorAll('[data-approve]'), function (b) {
+      b.onclick = function () {
+        b.disabled = true;
+        b.textContent = 'بيأكد…';
+        api({ action: 'approve', id: b.dataset.approve }).then(function (r) {
+          if (!r.ok) { b.disabled = false; b.textContent = 'تأكيد وتفعيل'; alert('مش تمام: ' + (r.reason || 'خطأ')); return; }
+          alert('اتفعّل. الكود: ' + ((r.order && r.order.code) || ''));
+          loadOrders(); load(); loadUsers();
+        });
+      };
+    });
+  });
+}
 
 $('#refresh').onclick = load;
 $('#refreshUsers').onclick = loadUsers;
