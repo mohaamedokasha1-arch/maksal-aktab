@@ -51,6 +51,60 @@ export async function onRequestPost(context) {
     return json({ ok: true });
   }
 
+  if (action === 'orders') {
+    const list = await kv.list({ prefix: 'order:' });
+    const out = [];
+    for (const k of list.keys) {
+      const raw = await kv.get(k.name);
+      if (!raw) continue;
+      let o;
+      try { o = JSON.parse(raw); } catch (e) { continue; }
+      if (o && o.status === 'pending') out.push(o);
+    }
+    out.sort(function (a, b) { return String(a.createdAt).localeCompare(String(b.createdAt)); });
+    return json({ ok: true, orders: out });
+  }
+
+  if (action === 'approve') {
+    const id = String(body.id || '').trim().toUpperCase();
+    const raw = id ? await kv.get('order:' + id) : null;
+    if (!raw) return json({ ok: false, reason: 'unknown' }, 404);
+    let o;
+    try { o = JSON.parse(raw); } catch (e) { return json({ ok: false, reason: 'unknown' }, 404); }
+    if (o.status === 'approved') return json({ ok: true, order: o, duplicate: true });
+    const plan = PLAN_DAYS[o.plan] ? o.plan : 'month';
+    const days = PLAN_DAYS[plan];
+    const now = new Date();
+    const code = 'KH-' + randCode().slice(3);
+    const rec = {
+      plan: plan, days: days, created: now.toISOString(),
+      expires: new Date(now.getTime() + 365 * 86400000).toISOString(),
+      note: String(o.phone || '') + ' ' + String(o.ref || ''),
+      sold: true, revoked: false, usedBy: o.email, usedAt: now.toISOString(), order: id
+    };
+    await kv.put('code:' + code, JSON.stringify(rec));
+    const uraw = await kv.get('user:' + o.email);
+    if (uraw) {
+      let u = null;
+      try { u = JSON.parse(uraw); } catch (e) { u = null; }
+      if (u) {
+        const base = (u.plan && u.plan.expires && Date.parse(u.plan.expires) > now.getTime()) ? Date.parse(u.plan.expires) : now.getTime();
+        u.plan = { code: code, plan: plan, days: days, activatedAt: now.toISOString(), expires: new Date(base + days * 86400000).toISOString() };
+        await kv.put('user:' + o.email, JSON.stringify(u));
+      }
+    }
+    let nl = [];
+    try { nl = JSON.parse((await kv.get('notif:' + o.email)) || '[]'); } catch (e) { nl = []; }
+    nl.unshift({ id: randHex(6), title: 'اتفعّل اشتراكك', body: 'الباقة اتفتحت — ' + days + ' يوم. الكود: ' + code, link: '/account', ts: now.toISOString(), read: false });
+    await kv.put('notif:' + o.email, JSON.stringify(nl.slice(0, 40)));
+    o.status = 'approved';
+    o.code = code;
+    o.approvedAt = now.toISOString();
+    await kv.put('order:' + id, JSON.stringify(o));
+    await kv.delete('orderopen:' + o.email);
+    return json({ ok: true, order: o });
+  }
+
   if (action === 'create') {
     const plan = PLAN_DAYS[body.plan] ? body.plan : 'month';
     const days = Number(body.days || PLAN_DAYS[plan]);
