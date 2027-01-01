@@ -4,7 +4,7 @@
 export const DEFAULTS = {
   freeLimit: 2,
   prices: {
-    month: { label: 'شهر', days: 30, price: 250 },
+    month: { label: 'شهر', days: 30, price: 150 },
     three: { label: '٣ شهور', days: 90, price: 600, was: 750 },
     term: { label: 'ترم', days: 120, price: 550 }
   },
