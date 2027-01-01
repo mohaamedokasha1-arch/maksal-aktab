@@ -5,8 +5,8 @@ export const DEFAULTS = {
   freeLimit: 2,
   prices: {
     month: { label: 'شهر', days: 30, price: 150 },
-    three: { label: '٣ شهور', days: 90, price: 600, was: 750 },
-    term: { label: 'ترم', days: 120, price: 550 }
+    three: { label: '٣ شهور', days: 90, price: 400, was: 750 },
+    term: { label: 'ترم', days: 120, price: 500 }
   },
   banner: { on: false, text: 'عرض الترم: ٥٥٠ جنيه بدل ٧٠٠ — آخر ٣ أيام', link: '/pricing', until: '' },
   pay: { instapay: '01225990584', whatsapp: '' }
