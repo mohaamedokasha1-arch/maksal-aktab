@@ -102,9 +102,6 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}
       <div><label>عدد الصفحات المجانية</label><input id="free" type="number" min="0"></div>
     </div>
     <div class="grid3" style="margin-top:8px">
-      <div><label>٣ شهور — السعر</label><input id="p_three" type="number" min="0"></div>
-      <div><label>٣ شهور — السعر القديم (للمقارنة)</label><input id="w_three" type="number" min="0"></div>
-      <div><label>٣ شهور — الأيام</label><input id="d_three" type="number" min="1"></div>
     </div>
     <div class="grid3" style="margin-top:8px">
       <div><label>ترم — السعر</label><input id="p_term" type="number" min="0"></div>
@@ -332,7 +329,6 @@ function loadConfig() {
     var b = c.banner || {};
     var pay = c.pay || {};
     if (p.month) { $('#p_month').value = p.month.price; $('#d_month').value = p.month.days; }
-    if (p.three) { $('#p_three').value = p.three.price; $('#w_three').value = p.three.was || ''; $('#d_three').value = p.three.days; }
     if (p.term) { $('#p_term').value = p.term.price; $('#d_term').value = p.term.days; }
     $('#free').value = c.freeLimit != null ? c.freeLimit : 2;
     $('#instapay').value = pay.instapay || '01225990584';
@@ -346,7 +342,7 @@ function loadConfig() {
 }
 
 function saveConfig() {
-  if (!$('#p_month').value || !$('#p_three').value || !$('#p_term').value) {
+  if (!$('#p_month').value || !$('#p_term').value) {
     $('#cfgOut').textContent = 'اقفل الأسعار الأول — خانة سعر فاضية مش هتتحفظ.';
     return;
   }
@@ -354,7 +350,6 @@ function saveConfig() {
     freeLimit: Number($('#free').value || 2),
     prices: {
       month: { label: 'شهر', days: Number($('#d_month').value || 30), price: Number($('#p_month').value || 0) },
-      three: { label: '٣ شهور', days: Number($('#d_three').value || 90), price: Number($('#p_three').value || 0), was: Number($('#w_three').value || 0) || undefined },
       term: { label: 'ترم', days: Number($('#d_term').value || 120), price: Number($('#p_term').value || 0) }
     },
     banner: {
