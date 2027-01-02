@@ -228,7 +228,6 @@ export async function onRequestPost(context) {
       freeLimit: Number(saved.freeLimit || DEFAULTS.freeLimit),
       prices: {
         month: Object.assign({}, DEFAULTS.prices.month, sp.month || {}),
-        three: Object.assign({}, DEFAULTS.prices.three, sp.three || {}),
         term: Object.assign({}, DEFAULTS.prices.term, sp.term || {})
       },
       banner: Object.assign({}, DEFAULTS.banner, saved.banner || {}),
