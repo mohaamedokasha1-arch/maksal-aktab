@@ -4,11 +4,10 @@
 export const DEFAULTS = {
   freeLimit: 2,
   prices: {
-    month: { label: 'شهر', days: 30, price: 150 },
-    three: { label: '٣ شهور', days: 90, price: 400, was: 450 },
-    term: { label: 'ترم', days: 120, price: 500 }
+    month: { label: 'شهر', days: 30, price: 99 },
+    term: { label: 'ترم', days: 120, price: 349 }
   },
-  banner: { on: false, text: 'عرض الترم: ٥٠٠ جنيه', link: '/pricing', until: '' },
+  banner: { on: false, text: 'عرض الترم: ٣٤٩ جنيه', link: '/pricing', until: '' },
   pay: { instapay: '01225990584', whatsapp: '' }
 };
 
